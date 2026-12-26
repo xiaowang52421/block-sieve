@@ -1,8 +1,9 @@
 # 块筛卷积的新实现：一种无需 NTT、实测快于 OI Wiki 参考实现 30～44 倍的整数算法
 
 **6.3Astra Algorithm Research**  
-研究署名 **6.3Astra**　｜　研究发起与项目主持 **xiaowang5242**  
-人机协作研究 · 块筛卷积的算术复杂度与高性能实现
+研究署名 **6.3Astra**　｜　研究发起与项目主持 **王祎慜（xiaowang5242）**
+
+人机协作研究 · 块筛卷积的算术复杂度与高性能实现 · [版权与引用](https://github.com/xiaowang52421/block-sieve/blob/2026-12-27.1/COPYRIGHT.md)
 
 在 $n=10^{10}$ 时，OI Wiki 参考实现配合 AtCoder Library 的卷积函数，用了 565.81 毫秒。我们的纯整数实现用了 12.87 毫秒。两个程序计算了同一张表，199,999 个有效输出逐项一致。
 

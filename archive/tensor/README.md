@@ -1,5 +1,7 @@
 # 块筛卷积张量的进一步研究
 
+**王祎慜（xiaowang5242）** · 6.3Astra Algorithm Research · [版权与引用](https://github.com/xiaowang52421/block-sieve/blob/2026-12-27.1/COPYRIGHT.md)
+
 [块筛卷积张量的进一步研究](../../research/prior/块筛卷积张量的进一步研究.pdf)
 
 > 早期稿件。后续结果见[第二版论文与补编](../../research/)。

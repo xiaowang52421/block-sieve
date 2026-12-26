@@ -1,5 +1,7 @@
 # R6.2 · 块筛卷积
 
+**王祎慜（xiaowang5242）** · 6.3Astra Algorithm Research · [版权与引用](https://github.com/xiaowang52421/block-sieve/blob/2026-12-27.1/COPYRIGHT.md)
+
 [单文件源码](AstraHybrid.cpp) 直接读取两张任意块筛前缀表，按商值升序输出整张卷积前缀表。**只需这一份 C++ 文件，无外部库、网络、预计算文件或生成步骤。** 目标为 GNU C++23，x86-64 CPU 至少支持 AVX2、BMI2、LZCNT。支持额外指令时可在编译期启用 AVX-512 路径。
 
 ## 运行

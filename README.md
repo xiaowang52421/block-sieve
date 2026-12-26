@@ -1,5 +1,9 @@
 # 块筛卷积 · Block-Sieve Convolution
 
+**王祎慜（xiaowang5242）** · 6.3Astra Algorithm Research
+
+[版权与授权](COPYRIGHT.md) · [引用本项目](CITATION.cff) · [论文与程序的 BibTeX](CITATION.bib)
+
 给定两个数论函数在所有不同的 $\lfloor n/i\rfloor$ 处的前缀和，怎样求出它们的**狄利克雷卷积在同一组位置的全部前缀和**？这里允许两张输入表任意取值，无需假设函数有积性。
 
 [整数模板](integer/IntegerBlockFast.cpp) · [R6.2 竞赛单文件](research/contest/release/r6p2/AstraHybrid.cpp) · [第二版论文](research/paper/paper.pdf) · [研究补编](research/supplement/supplement.pdf) · [分包下载](https://github.com/xiaowang52421/block-sieve/releases)
@@ -70,4 +74,6 @@ g++ -std=gnu++17 -O2 -D_GLIBCXX_ASSERTIONS integer/check.cpp -o check
 
 ## 署名和来源
 
-项目由 **xiaowang5242** 发起，沿用 **6.3Astra Algorithm Research** 研究署名。使用了 ChatGPT 和 Codex 辅助推导、编程、核验和撰写。R6.2 在 [V7](https://judge.yosupo.jp/submission/427343) 基础上发展，历版贡献及参考来源见源码文件头。对照实验所用的 [OI Wiki](https://oi-wiki.org/math/number-theory/hyperbola/) 与 [AtCoder Library](https://github.com/atcoder/ac-library/tree/v1.6) 由各自项目维护。
+项目由 **王祎慜（xiaowang5242）** 发起，沿用 **6.3Astra Algorithm Research** 研究署名。使用了 ChatGPT 和 Codex 辅助推导、编程、核验和撰写。R6.2 在 [V7](https://judge.yosupo.jp/submission/427343) 基础上发展，历版贡献及参考来源见源码文件头。对照实验所用的 [OI Wiki](https://oi-wiki.org/math/number-theory/hyperbola/) 与 [AtCoder Library](https://github.com/atcoder/ac-library/tree/v1.6) 由各自项目维护。
+
+© 2026 王祎慜（xiaowang5242）。对本人依法享有著作权的原创内容保留全部权利。引用、转载和申请授权请参阅[版权与引用说明](COPYRIGHT.md)。

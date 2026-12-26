@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "请引用王祎慜（xiaowang5242）的相应版本。论文及补编引用格式见 COPYRIGHT.md 和 CITATION.bib。"
+type: software
+title: "块筛卷积研究与实现（Block-Sieve Convolution）"
+authors:
+  - family-names: "王"
+    given-names: "祎慜"
+    alias: "xiaowang5242"
+    website: "https://github.com/xiaowang52421"
+version: "2026-12-27.1"
+date-released: "2026-12-27"
+repository-code: "https://github.com/xiaowang52421/block-sieve"
+url: "https://github.com/xiaowang52421/block-sieve/releases/tag/2026-12-27.1"
+abstract: "6.3Astra Algorithm Research 的块筛卷积研究资料，包括狄利克雷卷积前缀和算法、IntegerBlockFast、AstraHybrid R6.2、研究稿、局部形式证明和复现实验。"
+keywords:
+  - "块筛卷积"
+  - "Dirichlet convolution"
+  - "computational number theory"

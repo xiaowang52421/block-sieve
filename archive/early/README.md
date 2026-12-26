@@ -1,5 +1,7 @@
 # 块筛卷积研究笔记与复算包
 
+**王祎慜（xiaowang5242）** · 6.3Astra Algorithm Research · [版权与引用](https://github.com/xiaowang52421/block-sieve/blob/2026-12-27.1/COPYRIGHT.md)
+
 [块筛卷积的算术复杂度](../../research/prior/块筛卷积的算术复杂度.pdf) · [固定模数上界与线性判据](../../research/prior/固定模数上界与线性判据.pdf)
 
 > 早期稿件。后续结果见[第二版论文与补编](../../research/)。

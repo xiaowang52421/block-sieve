@@ -1,6 +1,6 @@
 # 块筛卷积再优化：七对贡献，四次查表
 
-**xiaowang5242 · 6.3Astra Algorithm Research**
+**王祎慜（xiaowang5242） · 6.3Astra Algorithm Research** · [版权与引用](https://github.com/xiaowang52421/block-sieve/blob/2026-12-27.1/COPYRIGHT.md)
 
 给定 $N=10^{12}$，把 $a$、$2a$、$4a$ 三行放在一起算，能少查多少次表？
 

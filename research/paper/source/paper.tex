@@ -11,11 +11,23 @@
 \setCJKmainfont[BoldFont=SimHei,ItalicFont=KaiTi]{SimSun}
 \setCJKsansfont[BoldFont=SimHei]{SimHei}
 \setCJKmonofont{SimHei}
-\hypersetup{pdftitle={固定模数下块筛卷积的近线性字时间算法},pdfauthor={匿名研究稿},
+\hypersetup{pdftitle={固定模数下块筛卷积的近线性字时间算法},pdfauthor={王祎慜（xiaowang5242）},
+  pdfkeywords={6.3Astra Algorithm Research, 2026-12-27.1, https://github.com/xiaowang52421/block-sieve},
   pdfsubject={稀疏张量积变换与整除分块卷积}}
 \pagestyle{fancy}\fancyhf{}
 \fancyhead[L]{\small 固定模数下块筛卷积的近线性字时间算法}
 \fancyhead[R]{\small\thepage}
+\newcommand{\projectcredit}{%
+  \sffamily\fontsize{8.5}{10}\selectfont\color{creditgray}%
+  \makebox[\dimexpr\textwidth-28pt\relax][l]{%
+    \textcopyright{} 2026 王祎慜（xiaowang5242）\hfill
+    \href{https://github.com/xiaowang52421/block-sieve}{github.com/xiaowang52421/block-sieve}}}
+\definecolor{creditgray}{HTML}{455F6A}
+\fancyfoot[L]{\projectcredit}
+\fancypagestyle{projecttitle}{%
+  \fancyhead[L]{\sffamily\small\color{ink}王祎慜（xiaowang5242）\quad 6.3Astra Algorithm Research}
+  \fancyhead[R]{\sffamily\footnotesize\color{creditgray}公开版\enspace 2026-12-27}
+  \fancyfoot[R]{\sffamily\color{ink}\bfseries\thepage}}
 \renewcommand{\headrulewidth}{0.3pt}
 \renewcommand{\baselinestretch}{1.24}
 \setlength{\parindent}{2em}
@@ -49,7 +61,7 @@
 \newcommand{\smallcost}{(HeL)^{O(1)}}
 \newcommand{\kw}[1]{\par\smallskip\noindent\textbf{#1}\quad}
 \begin{document}
-\thispagestyle{plain}
+\thispagestyle{projecttitle}
 \begin{center}
   {\LARGE\bfseries 固定模数下块筛卷积的近线性字时间算法\par}
   \vspace{4pt}

@@ -14,12 +14,23 @@
 \definecolor{wash}{HTML}{EAF5F2}
 \definecolor{linegray}{HTML}{CDD8DB}
 \definecolor{rust}{HTML}{984016}
-\hypersetup{pdftitle={块筛卷积离严格线性还有多远},pdfauthor={研究笔记}}
+\hypersetup{pdftitle={块筛卷积离严格线性还有多远},pdfauthor={王祎慜（xiaowang5242）},
+  pdfkeywords={6.3Astra Algorithm Research, 2026-12-27.1, https://github.com/xiaowang52421/block-sieve}}
 \pagestyle{fancy}\fancyhf{}
 \fancyhead[L]{\sffamily\small\color{navy}块筛卷积离严格线性还有多远}
 \fancyhead[R]{\sffamily\small\color{muted}精确算法\enspace / \enspace 2026.12}
-\fancyfoot[L]{\sffamily\footnotesize\color{muted}块筛卷积\enspace / \enspace 算术张量几何}
 \fancyfoot[R]{\sffamily\color{teal}\bfseries\thepage}
+\newcommand{\projectcredit}{%
+  \sffamily\fontsize{8.5}{10}\selectfont\color{creditgray}%
+  \makebox[\dimexpr\textwidth-28pt\relax][l]{%
+    \textcopyright{} 2026 王祎慜（xiaowang5242）\hfill
+    \href{https://github.com/xiaowang52421/block-sieve}{github.com/xiaowang52421/block-sieve}}}
+\definecolor{creditgray}{HTML}{455F6A}
+\fancyfoot[L]{\projectcredit}
+\fancypagestyle{projecttitle}{%
+  \fancyhead[L]{\sffamily\small\color{teal}王祎慜（xiaowang5242）\quad 6.3Astra Algorithm Research}
+  \fancyhead[R]{\sffamily\footnotesize\color{creditgray}公开版\enspace 2026-12-27}
+  \fancyfoot[R]{\sffamily\color{teal}\bfseries\thepage}}
 \renewcommand{\headrulewidth}{0.35pt}
 \renewcommand{\footrulewidth}{0pt}
 \renewcommand{\baselinestretch}{1.36}
@@ -68,6 +79,7 @@
 \newcommand{\ww}{\boldsymbol{w}}
 
 \begin{document}
+\thispagestyle{projecttitle}
 \color{navy}
 
 \phantomsection\pdfbookmark[1]{阶段结论}{S1}\label{S1}

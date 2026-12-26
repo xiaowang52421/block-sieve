@@ -1,5 +1,7 @@
 # 块筛卷积本轮结论
 
+**王祎慜（xiaowang5242）** · 6.3Astra Algorithm Research · [版权与引用](https://github.com/xiaowang52421/block-sieve/blob/2026-12-27.1/COPYRIGHT.md)
+
 2026 年 12 月 26 日
 
 **还没有证明整题严格线性。** 对固定模数的标准字长计算，目前的研究稿支持一个更明确的判断。强制多花一个平方根对数因子的说法，与我们得到的上界矛盾。即使不采用近期预印本的快速界，也可以把对数的主指数压到四分之一。
@@ -42,4 +44,6 @@ g++ -O2 -std=c++23 -DEVAL -DONLINE_JUDGE -march=native AstraHybrid_R6p2.cpp -o b
 
 论文在 1,954 个输出上逐项核对。主论文 72 条、补编 20 条和 8 条 Lean 局部命题包含辅助引理和重合部分，尚无完整的形式化证明。竞赛单文件另以本机指令和限制到 AVX2、BMI2、LZCNT 两种方式独立编译，两版的 5,319,891 个输出分别与独立参考相同。全套复现步骤见[研究目录](research/README.md)。
 
-交付前已从总包解压重跑主论文 Python、Lean、补编 Python、补编两套 Lean 和竞赛独立参考。试验结果与包内记录逐行一致。总包内含 141 个列出散列值的文件，另有一份清单。[12 月 26 日研究总包](https://github.com/xiaowang52421/block-sieve/releases/tag/2026-12-27)（block-sieve-all-20261226.zip）的 SHA-256 为 `b087adb88db1126a1f9c7cd71ef7ea722034b84557ec0c04ab645ea8f0232798`。
+首版发布前已从总包解压重跑主论文 Python、Lean、补编 Python、补编两套 Lean 和竞赛独立参考。试验结果与包内记录逐行一致。总包内含 141 个列出散列值的文件，另有一份清单。[初次发布的 12 月 26 日研究总包](https://github.com/xiaowang52421/block-sieve/releases/tag/2026-12-27)（block-sieve-all-20261226.zip）的 SHA-256 为 `b087adb88db1126a1f9c7cd71ef7ea722034b84557ec0c04ab645ea8f0232798`。
+
+[下载署名版和对应的校验清单](https://github.com/xiaowang52421/block-sieve/releases/tag/2026-12-27.1)。署名版更新了 PDF、LaTeX 源码、引用信息与配套说明，沿用原有算法和实验数据。

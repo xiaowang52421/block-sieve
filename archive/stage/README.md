@@ -1,5 +1,7 @@
 # 块筛卷积精确线性研究 · 阶段包
 
+**王祎慜（xiaowang5242）** · 6.3Astra Algorithm Research · [版权与引用](https://github.com/xiaowang52421/block-sieve/blob/2026-12-27.1/COPYRIGHT.md)
+
 [块筛卷积精确线性研究 · 阶段报告](../../research/prior/块筛卷积精确线性研究_阶段报告.pdf)
 
 > 早期稿件。后续结果见[第二版论文与补编](../../research/)。

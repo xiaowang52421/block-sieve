@@ -1,5 +1,7 @@
 # 块筛卷积竞赛资料
 
+**王祎慜（xiaowang5242）** · 6.3Astra Algorithm Research · [版权与引用](https://github.com/xiaowang52421/block-sieve/blob/2026-12-27.1/COPYRIGHT.md)
+
 **直接使用 [R6.2 单文件](release/r6p2/AstraHybrid.cpp)。** GNU C++23，x86-64，至少支持 AVX2、BMI2、LZCNT，无第三方库。输入与运行示例见 [快速说明](release/r6p2/README.md)。
 
 本机最大数据上，已有 V7 和 R6.2 的 18 轮中位用时为 135.474 与 118.623 毫秒。额外的求解内核实验显示，竞赛上限内最大的收益来自复用相同商值和改善访问次序。强制关闭中央分支的版本在本机最大数据略快，但若把中央分支永久去除，渐近时间会回到 $\Theta(n^{2/3})$。
