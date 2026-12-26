@@ -1,0 +1,2 @@
+{'candidates': 12816, 'tied': 3904, 'long': 930, 'triples': 5320, 'instances': 72, 'directions': 216}
+PASS

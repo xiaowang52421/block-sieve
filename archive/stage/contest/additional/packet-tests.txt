@@ -1,0 +1,4 @@
+Exterior and prime-label tables 304
+Three mask types, independent triple oracle 32 {'prefix_tables': 32, 'max_capacity': 12, 'high_words': 8110, 'packed_v': 1658, 'max_low': 12, 'max_high': 40, 'divisors': 12136, 'split': 958, 'packet_fft': 56}
+Complete tables 156 outputs 5175 max_n 1048576
+Coverage {'near_chunks': 386, 'prefix_tables': 386, 'max_capacity': 15, 'high_words': 9670, 'packed_v': 5834, 'max_low': 15, 'max_high': 36, 'divisors': 55969, 'split': 9339, 'far_chunks': 151, 'direct_v': 284, 'direct_rows': 3381, 'packet_fft': 13, 'alias_outputs': 105}

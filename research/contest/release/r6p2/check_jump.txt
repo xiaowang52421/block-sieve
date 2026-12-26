@@ -1,0 +1,2 @@
+modular progressions 185389 points 5757593
+reciprocal strips 30000 points 7677426 emitted 5063940 actual 4840965

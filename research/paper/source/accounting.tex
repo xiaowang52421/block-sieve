@@ -1,0 +1,30 @@
+\subsection{时间汇总和参数的量词}\label{sec:ledger}
+表 \ref{tab:cost} 按实际执行的方向列出主要开销。
+门表的生成与执行分开计数。只有多份数据共享同一份门表时才按整字并行计费。
+
+\begin{table}[htbp]
+\centering\small
+\setlength{\belowcaptionskip}{5pt}
+\caption{固定 $b,\alpha$ 且 $S=m$ 时的字时间上界}\label{tab:cost}
+\begin{tabular}{@{}lll@{}}
+\toprule
+计算步骤 & 并行或摊还依据 & 字时间 \\
+\midrule
+输入差分、标签、装桶及输出 & 每个下标常数次操作 & $O(m)$\\
+扩环、根、排列及变换门表 & 每个地址生成一次 & $o(m)$\\
+三组稀疏变换与转置 & 沿 $r$ 并行，式 \eqref{eq:sum} & $O(m H^{\alpha-1/2}\biglO)$\\
+换轴 & $B_0\times B_0$ 小块 & $O(m\ell)$\\
+频率内乘法与阈值泛函 & 沿 $N$ 并行 & $O(m\biglO)$\\
+分段筛、收集和累加 & 式 \eqref{eq:moments}、引理 \ref{lem:split} & $O(m\biglO)$\\
+窗口内的约数卷积 & 沿不同 $v$ 并行 & $O(m\biglO)$\\
+三个外部区域 & 约数向量反序配对 & $O(m\biglO)$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+算法先固定 $b$ 和一个有理数 $\alpha$，再令 $n$ 增大。
+附录 \ref{app:kernel} 中的有限程序可以极大，但其规模只依赖这两个固定参数。
+在构造参数的各项尺寸条件尚未满足时，可以用直接求和处理有限个例外规模。
+例如可先比较 $\ell^8$ 和 $H$ 再决定是否构造 $R_*$，
+并按定义检验候选轴的数目、工作区分组和槽数是否足够。
+估计 $\ell^8=o(H)$ 是渐近意义下的，不能据此预测常见竞赛规模的运行时间。

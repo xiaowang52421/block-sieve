@@ -1,0 +1,239 @@
+\section{短区间修正和外部区域}\label{sec:boundary}
+本节用 $O_b(m\biglO)$ 字时间完成剩余两项工作。全过程只用初等整除计数，
+不需要约数函数在一般短区间中的平均值定理。
+写 $\tau(v)$ 为约数个数，$\Omega(v)$ 为计重素因子个数。
+令 $\mathcal V=\setW\cup\{1,\dots,m\}$。
+
+\subsection{筛法和异常整数}
+对 $\mathcal V$ 中的所有数作分段筛，预筛素数至 $m$。
+对 $p\le m$ 依次遍历 $p^a\le n$ 的倍数，即可取得指数，
+最后余下的大素因子至多一个。所有遍历长度之和为
+\[
+ O\left(m\sum_{p\le m}\sum_{a\ge1}p^{-a}
+          +\sum_{1\le a\le \log n}\min(m,n^{1/a})\right)
+     =O(m\ell).
+\]
+这里以及本节计数中的 $p$ 遍历素数，与基环特征无关。
+第二个和中 $a=1,2$ 至多各付 $m$，其余为 $O(Hn^{1/3})$。
+素数倒数和只需上界。取 $s=1+1/\ln m$，
+由 Euler 乘积知
+$\sum_{p\le m}1/p\le\exp(1)\sum_p p^{-s}
+ \le\exp(1)\ln\sum_{j\ge1}j^{-s}=O(\ell)$。
+
+\begin{lemma}\label{lem:moments}
+有
+\begin{equation}\label{eq:moments}
+   \sum_{v\in\mathcal V}\tau(v)=O(mH),\qquad
+   \sum_{v\in\mathcal V}\tau(v)^{13/5}=O(mH^{16}).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+对 $d\le m$，$\mathcal V$ 中 $d$ 的倍数至多有 $m/d+W/d+1=O(m/d)$ 个。
+此处用到了 $W=\Theta(m)$ 和 $d\le m$，从而取整的 $+1$ 可以吸收。
+每对互补约数中有一个不超过 $m$，故第一个估计由调和和得到。
+
+对所有整数 $k\ge1$ 有 $\sum_{i=1}^k1/i\le k^{3/5}$。
+$k=1,2$ 可直接验证。对 $k\ge3$，由 $3^8>5^5$ 及凹性，
+\[
+             1/k\le(3/5)k^{-2/5}\le k^{3/5}-(k-1)^{3/5}.
+\]
+因此 $\sum_{d\mid v}1/\tau(d)=
+\prod_{p^a\parallel v}\sum_{i=1}^{a+1}1/i\le \tau(v)^{3/5}$。
+令 $I_v=\{d:d\mid v,\ d\le m\}$。由 $|I_v|\ge\tau(v)/2$ 及 Hölder 不等式，
+\[
+ (\tau(v)/2)^5\le |I_v|^5\le
+ \left(\sum_{d\in I_v}\tau(d)^4\right)
+ \left(\sum_{d\in I_v}1/\tau(d)\right)^4
+ \le \tau(v)^{12/5}\sum_{d\in I_v}\tau(d)^4 .
+\]
+记 $\tau_j(d)$ 为 $j$ 个有序正整数乘积为 $d$ 的分解数。
+有 $\tau(d)^4\le\tau_{16}(d)$。
+在素数幂 $p^a$ 上，右端为 $\binom{a+15}{15}$，
+由 $(1+1/(a+1))^4\le1+15/(a+1)$ 对 $a$ 归纳即得，随后使用积性。
+于是
+\[
+ \sum_{v\in\mathcal V}\tau(v)^{13/5}\ll m\sum_{d\le m}\frac{\tau_{16}(d)}{d}
+ \le m\left(\sum_{j\le m}\frac1j\right)^{16}=O(mH^{16}).
+\]
+\end{proof}
+
+称 $v$ 为异常整数，如果 $\tau(v)>H^{30}$，或某个素因子指数超过 $80\ell$。
+对这些数直接枚举有序三因子分解和两因子分解，逐个检查范围与原条件。
+第一类中 $\tau_3(v)\le\tau(v)^2<H^{-18}\tau(v)^{13/5}$，
+由式 \eqref{eq:moments} 得总分解数为 $O(mH^{-2})$。第二类去掉第一类后，每个数至多有 $H^{60}$ 个三因子分解。
+令 $a=80\ell$，这样的数至多有
+\[
+ O\left(\sum_{2\le j\le n^{1/a}}\left(\frac{m}{j^a}+1\right)\right)
+       = O(m2^{-a}+n^{1/a})
+\]
+个。因 $n^{1/a}=m^{o(1)}$，两类即使每个分解付 $O(H)$ 时间也共为 $o(m)$。
+可按素因子依次分配其指数到各因子中，每个分解最多经过 $O(H)$ 个结点。
+
+以下只考虑其余整数。写
+\[
+ v=\prod_{i=1}^s p_i^{a_i},\qquad
+ p_1<\cdots<p_s,\qquad P_i=\prod_{j=1}^i p_j^{a_j},\qquad P_0=1 .
+\]
+于是 $s\le30\log H$，$a_i\le80\ell$，
+$\Omega(v)\le C_1\ell^2$，可取 $C_1=2^{12}$。
+数值阈值只为方便给出自足估计。
+
+\subsection{成段收集和反向累加}
+设 $K=\floor{H/\ell^6}$。
+按素因子从小到大，将约数的指数向量视为进制 $a_i+1$ 的混合进制数，
+最小素因子的指数在最低位。对每个 $j\le m$，
+用 $P_i(j)$ 表示 $j$ 的前 $i$ 个完整素数幂的乘积，约定 $P_0(j)=1$。
+凡 $\tau(P_i(j))\le K$，对每个所需的输入向量 $f$ 预存
+\begin{equation}\label{eq:prefix-table}
+  T_{j,i}(f)=\left(f_{(j/P_i(j))d}\right)_{d\mid P_i(j)}
+\end{equation}
+及相同次序的模 64 标签。向量长度至多 $K$，只占一个字的常数部分。
+先按 $j$ 递增，再按 $i$ 递增建表。若第 $i$ 个素数幂为 $p_i^{a_i}$，
+则将 $T_{j/p_i^{a_i-h},i-1}$ 按 $h=0,\ldots,a_i$ 顺次拼接即可。
+每个被引用的表项都已存在，且其前 $i-1$ 个完整素数幂保持不变。
+总拼接次数和表项数均由
+$\sum_{j\le m}(1+\Omega(j))=O(m\ell)$ 控制。
+各 $j$ 的首地址和各项长度同时记录，按 $(j,i)$ 常数时间访问。
+
+给定普通整数 $v$，取最大的 $h$ 使 $\tau(P_h)\le K$。
+对每个 $c\mid v/P_h$ 请求长度 $\tau(P_h)$ 的向量
+$(f_{cd})_{d\mid P_h}$，把 $cd>m$ 的位置置零。
+若 $h=s$，请求只有一个。否则
+$\tau(P_h)>K/(1+80\ell)$。所有初始请求数至多为
+\begin{equation}\label{eq:packet}
+ |\mathcal V|+\frac{1+80\ell}{K}\sum_{v\in\mathcal V}\tau(v)
+       =O(m\biglO).
+\end{equation}
+枚举各个 $c$ 时直接按尾部指数向量生成，单次花 $\biglO$ 时间足够。
+
+对一个请求 $(P_i,c)$，若 $c>m$ 就整段置零。
+若 $cP_i\le m$，直接读 $T_{cP_i,i}$。
+当 $i=0$ 时只取一个值。当 $i>0$ 时，$c$ 的素因子都大于 $p_i$，故前缀完全相同。
+其余情形满足 $c\le m<cP_i$，将它拆为
+$(P_{i-1},cp_i^h)$，$0\le h\le a_i$。
+拆开的段按原次序拼回，整段结果仍在一个字内。
+
+\begin{lemma}\label{lem:split}
+全部请求连同递归拆分可在 $O(m\biglO)$ 字时间处理。
+若要求把同样布局的输出向量累加回自然下标，则相同上界成立。
+\end{lemma}
+
+\begin{proof}
+对于固定 $v,i$，被拆分的结点由 $c$ 唯一确定，
+因为 $c$ 的尾部指数确定了初始请求和沿途选择。
+若 $Z\le p_i<Z^2$，取 $Z=2^{2^j}$，$j\ge0$，则
+\begin{equation}\label{eq:rough}
+       m/Z^{2C_1\ell^2}<c\le m,\qquad
+       c\mid v,\qquad c\text{ 不含小于等于 }Z\text{ 的素因子}.
+\end{equation}
+这是由 $P_i\le p_i^{C_1\ell^2}$ 得到的。
+放宽到满足式 \eqref{eq:rough} 中范围与素因子条件的所有 $c$。
+当 $1\le a\le Z$ 时，所有 $ac$ 互不相同，
+因为其至多为 $Z$ 的素因子部分恰为 $a$。故
+\[
+  \left(\sum_c\frac1c\right)\left(\sum_{a\le Z}\frac1a\right)
+      \le \sum_{m/Z^{2C_1\ell^2}<u\le mZ}\frac1u
+      \ll \ell^2\ln Z .
+\]
+从而 $\sum_c1/c=O(\ell^2)$。
+每个这样的 $c\le m$ 至多对应 $O(m/c)$ 个 $v$。
+$Z$ 的组数和层数都为 $O(\ell)$，每次拆分至多产生 $1+80\ell$ 个孩子。
+结合式 \eqref{eq:packet}，得到时间上界。
+
+反向时，先沿拆分树把贡献切成子段，整段为零的分支不参与。
+完整命中的向量在相应 $T_{j,i}$ 的累加区逐槽相加。
+最后逆序处理预存表的拼接操作，把一个向量按原有长度切开后向各个来源相加。
+各次拼接的转置都只需常数字操作，最终 $i=0$ 的表项就是各个自然下标的结果。
+\end{proof}
+
+\subsection{混合进制上的修正卷积}
+对固定 $v\in\setW$，记 $D_v=\tau(v)$。
+令 $d_j$ 表示混合进制下标为 $j$ 的约数，$0\le j<D_v$。
+有 $v/d_j=d_{D_v-1-j}$。
+当 $j+k=u<D_v$ 时，
+\begin{equation}\label{eq:carry}
+ d_jd_k=d_u
+ \ \Longleftrightarrow\ \text{混合进制加法没有进位}
+ \ \Longleftrightarrow\ \Omega(d_j)+\Omega(d_k)=\Omega(d_u).
+\end{equation}
+确实，第 $i$ 位的一次进位使指数之和严格减少 $a_i$，
+最高位没有溢出。任一次进位都使最后一个等式失败，
+而没有进位时乘积对应各素因子指数的逐项和。
+
+令 $M_1=2C_1\ell^2+1$。对标签类 $\alpha',\beta'$ 模 64 定义
+\[
+  F_{\alpha'}(X)=
+     \sum_{\substack{0\le j<D_v,\ d_j\le m\\ A(d_j)\equiv\alpha'\pmod{64}}}
+        f_{d_j} X^{M_1j+\Omega(d_j)}
+\]
+以及相同定义的 $G_{\beta'}(X)$。
+因混合进制中两个指数总和小于 $M_1$，结合式 \eqref{eq:carry}，
+系数
+\[
+             [X^{M_1u+\Omega(d_u)}] F_{\alpha'}G_{\beta'}
+\]
+恰为 $xy=d_u$ 且属于相应标签类的贡献。
+对 $t=d_{D_v-1-u}\le m$，当
+$(\alpha'+\beta'+C(t)-2HS)\bmod64\in\{1,\ldots,6\}$ 时
+将这一系数加到输出 $t$。式 \eqref{eq:residue} 保证了所加项恰好是需要修正的三元组。
+上述计算直接在 $R$ 中进行，标签类数为常数。
+
+\kw{从分段向量到短多项式}
+每段至多有 $K$ 个位置，展开成多项式后占
+$O_b(K M_1)=O_b(H/\ell^4)=o(H)$ 位。
+把段内数据、标签、段起点、长度及 $v$ 的指数列表作为查表键。
+段起点占 $O(\log D_v)=O(\ell)$ 位，指数列表只占 $O(\ell\log(\ell+1))$ 位。
+因此所有键长均为 $o(H)$，每个键可直接解码并按槽位模拟。
+共需 $2^{o(H)}H^{O(1)}=o(m)$ 时间建表。
+输出抽取、标签筛选和互补约数的反序也能按相同大小的段执行。
+段长度 $\tau(P_h)$ 整除 $D_v$，
+所以反序后的整段仍对应一个完整的初始请求。
+每个连续小段跨越字边界时只需常数次移位和掩码操作。
+由引理 \ref{lem:split}，整个装入和累加过程的字时间为 $O_b(m\biglO)$。
+
+\kw{在不同整数之间并行}
+按不小于 $M_1D_v$ 的最小 2 次幂 $A$ 分组，组数 $O(\ell)$，
+组内所有多项式补零到长度 $A$。把同组的 $v$ 排成行，设行数为 $w_A$。
+先按 $B_0\times B_0$ 小块换轴，使不同的 $v$ 成为并行槽。
+沿这些槽执行引理 \ref{lem:poly} 的同一乘法电路，再换回原布局。
+$\log A=O(\ell)$，门表的生成时间合计为 $H^{O(1)}$。
+计入最后的短行、短列和乘积的双倍长度，每组费用至多为
+\[
+     O_b\left(\left(\frac{w_A A}{B_0}+w_A+A+B_0\right)\biglO\right).
+\]
+不足 $B_0$ 行的最后一批对应 $A+B_0$ 项，各组总共只多付 $H^{O(1)}$。
+每行末尾不足一字的补齐对应 $w_A$ 项，由 $\sum_A w_A=O(m)$ 吸收。
+再用 $\sum_A w_A A\ll\ell^2\sum_{v\in\setW}\tau(v)$
+与式 \eqref{eq:moments}，总费用为 $O_b(m\biglO)$ 字时间。
+
+\subsection{超过平方根的下标}
+令 $D_m(u,v)_k=\sum_{ij=k}u_i v_j$，$k\le m$。
+对每个普通整数 $k\le m$，沿用其最大前缀 $P_h$。
+对 $c\mid k/P_h$，把 $T_{cP_h,h}(u)$ 与 $T_{k/c,h}(v)$
+反序配对后作点积，二者的下标分别为 $cd$ 与 $k/(cd)$，$d\mid P_h$。
+所有下标均在范围内。按式 \eqref{eq:packet} 计请求，
+用整字反序、逐槽乘法和整批求和即可在 $O_b(m\biglO)$ 时间内算出全部 $D_m$。
+固定一个输入后，若要转置，就将点积的权重广播，
+乘另一个向量的反序，再依引理 \ref{lem:split} 累加。
+异常整数已单独处理。
+
+在式 \eqref{eq:trilinear} 中，若 $t>m$，
+则 $\iota(t)\le m$，其系数就是 $D_m(f,g)$ 到 $\iota(t)$ 为止的前缀和。
+若 $x>m$，对应的三线性式为
+\begin{equation}\label{eq:outside}
+  \sum_{q\le m}\bigl(F(\floor{n/q})-F(m)\bigr)D_m(g,z)_q .
+\end{equation}
+这是因为 $q=yt\le m$，且给定 $q$ 后允许的 $x$ 恰为
+$m<x\le\floor{n/q}$ 中的商值。对式 \eqref{eq:outside} 转置，
+即可得到该部分对每个 $t$ 的贡献。$y>m$ 的情形对称。
+三种区域和中心立方体互不相交。
+
+\begin{proof}[定理 \ref{thm:transfer} 的证明]
+由引理 \ref{lem:mass}，处理三个外部区域和中心立方体即可。
+第 \ref{sec:mainterm} 节以 $O(mH^{\alpha-1/2}\biglO)$ 字时间处理中心主项。
+本节以额外 $O_b(m\biglO)$ 字时间完成全部修正和外部区域。
+按 $t\mapsto\iota(t)$ 排列结果，最后合并固定个素数幂分量。
+这证明了式 \eqref{eq:transfer}。再代入引理 \ref{lem:shear}，
+按第 \ref{sec:intro} 节选取 $\alpha$，即得定理 \ref{thm:main}。
+\end{proof}

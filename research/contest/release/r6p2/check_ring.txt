@@ -1,0 +1,1 @@
+OK lifted coefficient products=50000 polynomial products=48

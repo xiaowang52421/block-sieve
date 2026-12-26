@@ -1,0 +1,4 @@
+det(R2-R3) [0, -1, 0, 1, -1, 0, 0, 1, 2]
+det(R2-R3) [-1, 0, 1, -1, 0, 1, -1, 0, 1]
+Verified all nine pairs with determinants +1 or -1.
+40 values of n, 536206 local positions, {(2, 1): 222439, (2, 2): 23041, (2, 3): 22623, (3, 1): 181783, (3, 2): 43283, (3, 3): 43037}

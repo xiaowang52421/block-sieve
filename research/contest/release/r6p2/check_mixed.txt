@@ -1,0 +1,9 @@
+digits=1 cap=1 cached=50 hits=1984 split=2079 groups=1137 products=555 low=0 high=2079 sub=3245
+digits=1 cap=2 cached=49 hits=1748 split=2079 groups=556 products=523 low=1002 high=1077 sub=1773
+digits=1 cap=4 cached=49 hits=1748 split=2079 groups=304 products=514 low=1578 high=501 sub=833
+digits=1 cap=8 cached=49 hits=1748 split=2079 groups=182 products=522 low=1887 high=192 sub=318
+digits=3 cap=1 cached=50 hits=1984 split=2079 groups=1137 products=586 low=0 high=2079 sub=3331
+digits=3 cap=2 cached=49 hits=1748 split=2079 groups=556 products=509 low=1002 high=1077 sub=1781
+digits=3 cap=4 cached=49 hits=1748 split=2079 groups=304 products=528 low=1578 high=501 sub=827
+digits=3 cap=8 cached=49 hits=1748 split=2079 groups=182 products=500 low=1887 high=192 sub=318
+OK comparisons=33818 windows=15 triples=19307 products=4237 subtractions=12426 joins=8934 hits=14456

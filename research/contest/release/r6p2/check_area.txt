@@ -1,0 +1,4 @@
+packed lane additions=1680
+OK windows=15 calls=69 cells=1137 high=845 split=1638 keys=159 products=1239 outputs=1024
+high precision grouped digits=1 calls=12 active=47 split=12 products=45
+high precision grouped digits=3 calls=12 active=30 split=2 products=45

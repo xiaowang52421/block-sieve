@@ -1,0 +1,9 @@
+CRT events (all, positive) (13310, 261)
+Mobius high terms, split matrices (1025, 25)
+assignments, initial/final conditional means (7776, '49/9', '0')
+joint conditional means (27, '62/135', '0')
+routing {'wrapped': 66, 'overfull': 130, 'collision': 902, 'subtractions': 7255, 'removed': 2360, 'successful': 2765}
+prefix records {'shared_prime': 1401, 'partial': 473, 'records': 5146, 'positive_child': 281}
+endpoint choices 823922
+critical interval endpoints scaled by 10^11 {'gamma_star': ('59061610914', '59061610915'), 'gamma_1': ('79800616279', '79800616280'), 'd_star': ('36012275037', '36012275038'), 'gamma_2': ('80331040679', '80331040680')}
+PASS

@@ -1,0 +1,4 @@
+n=996469412672 m=998233 d=1996465
+oracle_terms=2657146542 last=973097481
+OK forced_A=1 outputs=1996465 max_power=2 coarse=65536 all=6 odd=6 corrections=33312 k2=30 integers=17402350 triples=5789613492 ranked=0 packed=0 atlas=0
+machine_seconds=171.017 peak_KiB=216268

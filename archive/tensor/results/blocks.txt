@@ -1,0 +1,5 @@
+H1 weighted power-of-two character check: 213770 triples
+D2 pivot positions over 400 mixtures: 4616
+E3 two-copy samples, equality, bad, good: 1061100 9428 7603 1825
+C and E constants: 2.149125799907063 0.4207171861716502 0.35400590148038197 0.38592274713857533
+General gate constant: 6.179365897214393

@@ -1,0 +1,5 @@
+Mixed-radix triples verified 351718
+Full tensors 69 max error 8.463520788375494e-14
+X=4 Y=24 Z=320 terms=486+406 pairing=(15936.51331)-(2152.82151)
+X=5 Y=35 Z=504 terms=940+814 pairing=(43692.67030)-(5486.44509)
+X=9 Y=64 Z=1600 terms=5197+4797 pairing=(453917.74262)-(58060.66494)

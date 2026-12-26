@@ -1,0 +1,4 @@
+Packed binary operations 3000
+Explicit mixed-interval integers 4950 {'max_lanes': 4, 'table_intervals': 8, 'direct_v': 1260, 'normal_products': 3690, 'max_rank': 4, 'strong_assignments': 20962, 'root_slots': 45110, 'strides': 240, 'cross_inputs': 26344, 'weighted_cross': 104980, 'cross_outputs': 13132, 'direct_rows': 9948}
+Complete tables 319 outputs 13007 max_n 1048583
+Coverage {'max_lanes': 1, 'table_intervals': 0, 'near_intervals': 320, 'normal_products': 34480, 'max_rank': 6, 'strong_assignments': 240100, 'root_slots': 914480, 'strides': 4544, 'cross_inputs': 573070, 'weighted_cross': 3440482, 'cross_outputs': 286392, 'far_chunks': 373, 'direct_v': 1947, 'direct_rows': 44528, 'alias_outputs': 359}

@@ -1,0 +1,300 @@
+\section{固定基数 Fourier 上界在有限局部环上的核对}\label{app:kernel}
+
+本附录的目标是核对文献 \cite[第 4、5 节]{fft} 中本文实际调用的部分。
+预测、多项式的矩阵表示、按正交方向共享计算和固定分组递归均来自该文。
+我们在所需的有限局部环内推导这些步骤，并用一个固定次幂简化误差恢复。
+这一推导不涉及原文的下界、一般有限阿贝尔群或其多项式乘法推论。
+
+设 $K$ 为 $R=\mathbb Z/p^\nu\mathbb Z$ 的固定秩自由扩环，
+$K/pK$ 为有限域。取 $\lambda\in\{2,3\}$，$p\ne\lambda$，
+并设 $\zeta\in K$ 满足 $\zeta^\lambda=1$ 且其剩余类的阶为 $\lambda$。
+写 $D_\lambda=(\zeta^{ij})_{0\le i,j<\lambda}$。
+第 \ref{sec:shear} 节的两个环均符合这些条件。
+
+\begin{proposition}\label{prop:kernel}
+对每个固定的有理数 $\theta>1/2$，有 $K$ 线性电路计算
+$D_\lambda^{\otimes k}$，门数为
+$O_{K,\theta}(\lambda^k(1+k)^\theta)$，
+且可在 $\lambda^k(1+k)^{O_{K,\theta}(1)}$ 时间内生成。
+\end{proposition}
+
+我们将构造一个有限程序。它同时处理 $W$ 组独立输入，
+每组有 $A$ 条轴，每轴有 $f$ 个 $\lambda$ 进制数字。
+把在一组数据的一条轴上对所有纤维执行 $D_\lambda^{\otimes f}$ 计为一次轴调用。
+$A,W$ 与总调用数 $\sigma$ 只依赖 $K,\theta$，与 $f$ 无关，
+并且满足
+\begin{equation}\label{eq:local-saving}
+                     \sigma/W<A^\theta .
+\end{equation}
+其余工作只需每个地址常数个门。最后以式 \eqref{eq:local-saving} 递归。
+
+\subsection{谱上的低次预测}
+设有 $M$ 个在共同变换 $\mathcal S$ 下对角化的算子 $Q_j$。
+在每个频率 $\omega$ 上，它们的特征值为
+$q_j=\zeta^{k_j(\omega)}$，$k_j(\omega)\in\mathbb F_\lambda$。
+我们要求 $F=\prod_j Q_j$，其谱乘子为 $z=\prod_j q_j$。
+先将一行理解为一组完整数组。允许的一步是行间混合与算子幂的线性组合
+\begin{equation}\label{eq:pencil}
+ B_*\otimes I+\sum_{j=1}^M\sum_{a=1}^{\lambda-1}B_{ja}\otimes Q_j^a .
+\end{equation}
+这里的 $B_*,B_{ja}$ 仅作用于行指标。
+
+给每行分配平移 $\beta\in\mathbb F_\lambda^M$，每种平移重复相同次数。
+固定一个频率，令 $c_j$ 是 $k_j+\beta_j$ 的最小非负剩余，$c=\sum_j c_j$。
+对均匀平移，$c_j$ 独立且均匀。置
+\[
+ \mu=M(\lambda-1)/2,\qquad
+ R_0=(\lambda-1)\ceil{\sqrt{2M\ceil{\log(2M)}}},\qquad
+ u=\floor{\mu-R_0},\quad v=\ceil{\mu+R_0}.
+\]
+由中心化变量的对称性，
+$\mathbb E\exp(t(c_j-(\lambda-1)/2))\le\exp(t^2(\lambda-1)^2/8)$。
+应用指数矩估计，$c\notin[u,v]$ 的行占比至多
+$2\exp(-2R_0^2/(M(\lambda-1)^2))\le 1/(2M^3)$。
+这个例外集合可随频率改变。
+
+设变量 $x_{ja}$ 代表 $q_j^a$，并约定 $x_{j0}=1$。
+在这些输入点处，$[c_j=b]$ 由仿射式
+$\lambda^{-1}\sum_{a=0}^{\lambda-1}\zeta^{a(\beta_j-b)}x_{ja}$ 给出。
+因此 $(1+T)^{c_j}$ 的常数项可直接取 1，其余各系数均可取这些变量的仿射式。
+在这种表示中，定义
+\[
+ P_\beta=\zeta^{u-\sum_j\beta_j}
+  \sum_{h=0}^{v-u}(\zeta-1)^h
+  [T^h]\left((1+T)^{-u}\prod_{j=1}^M(1+T)^{c_j}\right).
+\]
+系数 $[T^h]$ 至多涉及 $h$ 个含变量的因子，故总次数至多 $v-u$。
+当 $u\le c\le v$ 时，截取的正是 $(1+T)^{c-u}$ 的全部系数，
+代入 $T=\zeta-1$ 后得到 $P_\beta=z$。
+这里 $(1+T)^{-u}$ 是整数系数的形式级数，不涉及阶乘的除法。
+
+\subsection{用矩阵幂保留全部独立行}
+令 $b_*$ 为不小于 $\max(2,v-u)$ 的最小 $\lambda$ 幂。
+把每个 $P_\beta$ 写成 $h_*$ 项的和，每项都是 $b_*$ 个仿射式的乘积。
+可用常数 1 补次数、用零项补项数，使各个 $\beta$ 用相同的 $h_*$。
+记 $W_0=\lambda^M b_*^{h_*}$。
+取 $\lambda^\gamma\ge\max(W_0,b_*)$，引入
+\[
+ S=K[t]/(\Phi_{\lambda^\gamma}(t)),\qquad
+ \rho=t^{\lambda^\gamma/b_*}.
+\]
+这是固定秩自由扩环。因 $\lambda$ 与 $p$ 互素，
+模 $p$ 后 $\Phi_{\lambda^\gamma}$ 与每个 $t^i-1$（$0<i<\lambda^\gamma$）互素，
+故不同的 $t$ 的幂在一周期内两两之差为单位。
+这同时提供了 $W_0$ 个插值点与原始 $b_*$ 次根 $\rho$，
+无需 $S$ 本身为域。
+
+若第 $i$ 项的仿射因子是 $a_{ir}$，$0\le r<b_*$，
+令 $T_i e_r=a_{ir}e_{r+1\bmod b_*}$，$Z e_r=\rho^r e_r$，并置
+\[
+ M_\beta=\sum_{i=1}^{h_*} Z^{\otimes(i-1)}\otimes T_i\otimes
+                                  I^{\otimes(h_*-i)}.
+\]
+有 $T_i^{b_*}=(\prod_r a_{ir})I$，$ZT_i=\rho T_i Z$。
+若 $A$ 是前若干项之和，$B$ 是下一项，则 $BA=\rho AB$。
+把 $(A+B)^{b_*}$ 的所有项按 $A$ 在前、$B$ 在后排列，
+$A^{b_*-j} B^j$ 在 $0<j<b_*$ 时的系数为
+\[
+              \prod_{i=1}^j\frac{1-\rho^{b_*-j+i}}{1-\rho^i}=0 .
+\]
+该乘积式由逐次右乘 $A+B$ 的递推得到，分母都是单位，分子含 $1-\rho^{b_*}$。
+于是 $M_\beta^{b_*}=P_\beta I$。
+在算子的共同谱上逐点应用该恒等式，
+将 $M_\beta$ 对各平移作直和并重复 $b_*$ 次式 \eqref{eq:pencil} 的操作，
+由此得到线性预测器 $P$。同一平移的 $b_*^{h_*}$ 行携带完全独立的输入。
+预测器在每一频率的行乘子 $p_i$ 都属于 $K$，虽然中间操作允许使用 $S$。
+
+\subsection{有限局部环上的误差恢复}
+取 $\lambda-1$ 的非负整数倍 $d_0\ge\nu-1$，置 $q_*=p^{d_0}$。
+因 $p$ 与 $\lambda$ 互素，$q_*\equiv1\bmod\lambda$。
+用 $\widetilde P=P^{q_*}$ 替代 $P$。
+对任一频率及行，有
+\begin{equation}\label{eq:unit-or-zero}
+                   p_i^{q_*}-z\quad\text{要么为零，要么为单位}.
+\end{equation}
+若 $p_i\equiv z\bmod p$，则 $p_i=z(1+pw)$。
+对 $a\ge1$，二项展开给出 $(1+p^a w)^p\in 1+p^{a+1}K$，
+反复应用即得 $p_i^{q_*}=z$。
+若二者剩余类不同，则剩余域中的 Frobenius 是单射，
+$p_i^{q_*}\not\equiv z^{q_*}=z\bmod p$，差是 $K$ 中的单位，
+从而也是 $S$ 中的单位。$q_*$ 只依赖固定的环和基数。
+这个步骤利用了有限局部环的特殊性，原文 \cite{fft} 在更一般的环中使用 Hermite 修复。
+
+令 $s=\floor{W_0/(2M^3)}$，取 $s\times W_0$ 的 Vandermonde 校验矩阵 $H_0$，
+使用 $t$ 的前 $W_0$ 个不同幂以及次数 $0,\ldots,s-1$。
+对输入 $X$，先算 $Y=\widetilde P X$，然后只将 $H_0Y,H_0X$ 的 $2s$ 行送入 $\mathcal S$。
+固定频率，以帽号表示谱坐标，令 $J$ 为式 \eqref{eq:unit-or-zero} 中差非零的行集。
+$J$ 由频率的指数元组决定，且 $|J|\le s$。
+从
+\[
+          H_0\widehat Y-zH_0\widehat X
+             =H_0\diag(p_i^{q_*}-z)\widehat X
+\]
+可恢复 $\widehat X_J$。确实，选取 $H_0$ 在 $J$ 上的列及前 $|J|$ 行，
+所得方阵的行列式是单位，再除以已知的非零差即可。
+用该方阵的转置解出 $a\in S^s$，使
+$(H_0^\tr a)_J=\widehat X_J$，多余的坐标取零。
+这些运算构成只作用于 $2s$ 行的已知线性映射，返回 $a,za$。
+令 $Z$ 的谱坐标为 $H_0^\tr a$。
+对两组返回值逆变换并施加 $H_0^\tr$，便得到 $Z,FZ$。
+最终输出
+\[
+                             Y-\widetilde P Z+FZ .
+\]
+第 $i$ 行的谱误差为 $(p_i^{q_*}-z)(\widehat X_i-\widehat Z_i)$，
+在 $J$ 内外均为零。$s=0$ 时直接采用预测值。
+整个程序只需 $2q_*b_*=O_K(\sqrt{M\log M})$ 步式 \eqref{eq:pencil}，
+另有至多 $4s$ 次整行正、逆谱变换。每个频率的校验矩阵只取决于
+$(k_1,\ldots,k_M)$，共有有限种情形。
+
+\subsection{整组变换的算子分解}
+取充分大的 $M\equiv1\bmod\lambda$，稍后确定正整数 $d$。
+令 $A=2(M+d-1)$，$\mathcal S=D_\lambda^{\otimes Af}$。
+将数组地址分为两个等长的部分，每一部分有 $M$ 条指定轴和 $d-1$ 条辅助轴。
+每轴有 $f$ 个数字。用 $X_{cj},Y_{cj}$ 表示第 $c$ 列、第 $j$ 条轴的谱坐标。
+让 $Q_j$ 的谱乘子为
+\[
+ \zeta^{\sum_{c=1}^f (X_{cj}Y_{cj}
+            +\sum_{i=M+1}^{M+d-1}X_{ci}Y_{ci})},\qquad 1\le j\le M .
+\]
+全部 $Q_j$ 相乘时，每条指定轴出现一次，每条辅助轴出现 $M$ 次，
+模 $\lambda$ 后都等于一次。
+对一对数字，从 $(x,y)$ 到 $(s,t')$ 的核由正交性给出
+\[
+   \lambda^{-2}\sum_{X,Y\in\mathbb F_\lambda}
+       \zeta^{(x-s)X+(y-t')Y+XY}
+       =\lambda^{-1}\zeta^{(x-s)(t'-y)}
+       =\lambda^{-1}\zeta^{-xy-st'}\zeta^{xt'+ys}.
+\]
+故 $F$ 只差输入、输出的对角缩放和一次坐标交换就是 $\mathcal S$。
+同理，$Q_j^a$ 在每一列只作用于第 $j$ 条指定轴与全部辅助轴组成的 $d$ 维空间对，
+核为
+\begin{equation}\label{eq:route}
+ K_a(s,t';x,y)=\lambda^{-d}\zeta^{\langle x-s,t'-y\rangle/a}.
+\end{equation}
+此处 $a$ 的除法在指标域 $\mathbb F_\lambda$ 中进行。
+对偶的坐标基可把标准内积换为任一非退化配对。
+
+\subsection{标签矩形与两端的局部变换}
+以下说明如何在式 \eqref{eq:pencil} 的一步中共享不同 $j$ 的轴调用。
+取固定整数 $L_0\ge\lambda$，以及 2 的幂 $q$。
+用 $\mathcal A=\{0,\ldots,q-1\}^{L_0}$ 标记多组独立的 $W_0$ 行。
+记 $\Delta(v,w)$ 为标签之间的 Hamming 距离。
+在 $\mathbb F_\lambda$ 上考虑对称矩阵
+\[
+        \Gamma_{vw}=1-\Delta(v,w)^{\lambda-1},\qquad
+        d=\mathrm{rank}_{\mathbb F_\lambda}\Gamma .
+\]
+把距离写成常数减去各位置相等的指示数之和，展开后每一项至多涉及
+$\lambda-1$ 个相等条件。固定这些位置的公共字母给出至多 $q^{\lambda-1}$ 个秩一项，
+故 $d=O_{\lambda,L_0}(q^{\lambda-1})$。
+用 $\Gamma$ 定义双线性型并除以其根空间，得到有非退化对称配对的 $d$ 维空间
+$\mathcal D$，以及各标签的向量 $u_v$，满足
+$\langle u_v,u_w\rangle=\Gamma_{vw}$，$\langle u_v,u_v\rangle=1$。
+
+\kw{把标签上的恒等矩阵拆为加权矩形}
+令 $a_0=\floor{L_0/\lambda}$，
+$P(x)=\prod_{i=1}^{a_0}(1-x/(\lambda i))$。
+对整数 $x$，$P(x)$ 约分后的分母不含 $p$。
+事实上，对每个 $j\ge1$，$\lambda i-x$ 中至少有
+$\floor{a_0/p^j}$ 项被 $p^j$ 整除，足以抵消 $a_0!$ 的 $p$ 因子。
+把 $P(x)$ 按 $\binom{L_0-x}{j}$，$0\le j\le a_0$ 展开。
+在 $x=L_0,L_0-1,\ldots,L_0-a_0$ 处求值给出单位三角系统，
+故系数也可以在 $K$ 中解释。
+代入 $\Delta(v,w)$ 后，固定 $j$ 个相等位置及其字母，
+得到合计 $O_{L_0}(q^{a_0})$ 个带权矩形。
+
+因 $P(0)=1$ 且 $P(\lambda i)=0$（$1\le i\le a_0$），
+恒等矩阵与 $P(\Delta)$ 的差只在 $\Gamma_{vw}=0$ 处可能非零。
+固定不相等的位置集，在相等位置固定公共字母。
+在每个不相等位置按两字母的首个不同二进制位、此前的相同前缀及该位的方向分组。
+所成的每一组都是矩形，距离为定值，取权重 $-P(\Delta)$。
+矩形 $I\times J$ 内任意 $v\in I,w\in J$ 满足
+$\langle u_v,u_w\rangle=0$。一个标签作为源或目标，
+在这些矩形中的出现次数至多为 $O_{L_0}((1+\log q)^{L_0})$。
+
+\kw{矩形如何传送数据}
+对每个 $v$，选定 $\mathcal D$ 中一对对偶基，首向量均为 $u_v$，
+其余向量取在 $u_v^\perp$ 中。
+对固定的 $j$，把第 $j$ 条指定轴和辅助轴的数字按这两组基送至公共坐标。
+记输入和输出的坐标置换为 $S_{vj},T_{vj}$。其余轴固定。
+把 $f$ 列核 \eqref{eq:route} 的乘积记为 $\mathcal K_a$，则
+$T_{vj}^{-1}\mathcal K_a S_{vj}=Q_j^a$。
+一个矩形把各源的公共坐标数据相加，经过 $\mathcal K_a$ 后送往各目标。
+从 $v$ 到 $w$ 产生的块为 $T_{wj}^{-1}\mathcal K_a S_{vj}$ 乘矩形权重。
+这两个置换与矩形无关，所以加权矩形之和为恒等矩阵恰好消去了跨标签传送。
+行矩阵 $B_{ja}$ 只作用于行，和每个坐标变换可交换。
+
+对来自 $P(\Delta)$ 的矩形，固定 $j,a$ 后直接采用上述算法。
+式 \eqref{eq:route} 的两项交叉配对各需 $d$ 次轴调用，
+其余两项是对角缩放。因而每个这样的矩形每行每个 $j,a$ 至多用 $2d$ 次轴调用。
+
+\kw{正交矩形的共享}
+对余下的矩形 $I\times J$，令 $H_1=\mathrm{span}\{u_w:w\in J\}$。
+取任一补空间 $C$ 使 $\mathcal D=H_1\oplus C$。
+输入坐标 $(x,y)$ 使用适应该直和的基，输出 $(s,t')$ 使用对偶基。
+除去输入、输出的对角相位后，交叉相位的指数乘 $a$ 为
+\[
+             x_{H_1}\cdot t'_1+y_{H_1}\cdot s_1
+                       +x_C\cdot t'_2+y_C\cdot s_2 .
+\]
+因此先变换 $x_{H_1},y_{H_1}$，保留 $x_C,y_C$，
+再变换 $x_C,y_C$。第二步从输出端看沿 $H_1^\perp$ 求和，
+因为与 $C$ 对应的对偶基向量张成 $H_1^\perp$。
+这里只使用整个空间的非退化性，未要求 $H_1$ 上的限制非退化。
+
+对源 $v\in I$，$H_1\subseteq u_v^\perp$。
+可先在 $u_v^\perp$ 内补全 $H_1$ 的基，把全部指定轴作为不变下标。
+输入相位 $\langle x,y\rangle$ 分成辅助轴配对和第 $j$ 条指定轴的乘积，
+后者在每个 $H_1$ 陪集上是常数，可延后施加。
+改用公共的陪集代表只需重排陪集并乘相位，
+因为将代表平移 $h\in H_1$ 只会使该陪集的 Fourier 系数乘以相应的字符值。
+这样源端必须执行的轴调用全部落在辅助轴上，且与 $j$ 无关。
+在目标 $w\in J$ 处，$H_1^\perp\subseteq u_w^\perp$，
+对第二步的转置使用同一论证，目标端的轴调用也与 $j$ 无关。
+于是可在二者之间完成各 $j$ 的置换、相位和行混合，
+并在目标端的轴调用之前先对 $j$ 求和。
+每个标签在每次出现时每行每个 $a$ 只付 $O(d)$ 次轴调用。
+
+\subsection{调用数与有效递归}
+对全部 $q^{L_0}W_0$ 行平均，每一步式 \eqref{eq:pencil} 的轴调用数至多为
+\[
+ C_{\lambda,L_0}\, d\left((1+\log q)^{L_0}+M q^{-(L_0-a_0)}\right).
+\]
+取 $q$ 为不小于 $M^{1/(L_0-a_0)}$ 的最小 2 次幂。
+可先选 $L_0$ 使 $(\lambda-1)/(L_0-a_0)<\min(1,\theta-1/2)$。
+于是 $d=o(M)$，且上式为 $o(M^{\theta-1/2})$。
+误差恢复的正逆变换每行平均至多 $4sA/W_0=O(A/M^3)$ 次轴调用。
+合并 $O_K(\sqrt{M\log M})$ 步线性组合并利用 $A=2(M+d-1)$，
+所得平均调用数为 $o(A^\theta)$。
+可固定一个足够大的 $M\equiv1\bmod\lambda$ 使式 \eqref{eq:local-saving} 成立。
+
+扩环 $S$ 的固定秩设为 $a'$。每个 $S$ 元素可作为 $a'$ 组独立的 $K$ 元素。
+目标变换的系数属于 $K$，故全部 $a'$ 组均返回相应的独立结果。
+轴调用同样按 $a'$ 个基坐标分开执行，
+使总行数和调用数都乘 $a'$，保持比值不变。
+取 $W=a'q^{L_0}W_0$，$\sigma$ 为展开后的总轴调用数。
+生成这一有限程序时可以枚举 $M$ 和有限结构，精确计算调用次数，
+直到满足严格不等式。对有理 $\theta$，比较可通过整数乘方进行。
+程序的构造只使用有限域线性代数、有限环运算和有理数计算，
+不需要已知的渐近隐常数。
+
+取固定整数 $r_0$ 使 $b'=(\sigma/W)(1+W/\lambda^{r_0})<A^\theta$。
+给定 $k$，令 $f=\floor{(k-r_0)/A}$。若 $f<1$，直接计算。
+否则使用 $Af$ 个数字，其余 $k-Af$ 个数字提供 $\lambda^{k-Af}$ 组独立输入。
+以 $W$ 行为一批，最后一批补零只多付至多 $W/\lambda^{r_0}$ 的相对开销。
+每个轴调用由各纤维上 $f$ 个数字的递归程序完成。
+最后直接处理剩下的 $k-Af<r_0+A$ 个数字。
+每个地址的门数 $T(k)$ 满足
+\[
+                         T(k)\le C+b'T(f).
+\]
+因 $b'(1+f)^\theta/(1+k)^\theta\to b'/A^\theta<1$，
+归纳可得 $T(k)=O((1+k)^\theta)$。
+有限程序中除轴调用外的每项操作都只是固定大小的行混合或地址的置换、缩放。
+逐地址遍历各列可生成置换、相位与谱修复表的选择，
+每个地址只需 $(1+k)^{O(1)}$ 时间。
+递归中相应的生成时间由门数再乘固定多项式控制，
+总计 $\lambda^k(1+k)^{O_{K,\theta}(1)}$。
+这证明了命题 \ref{prop:kernel}。
+\hfill$\square$

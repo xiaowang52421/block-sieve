@@ -1,0 +1,1628 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[top=23mm,bottom=23mm,left=22mm,right=22mm,headheight=16pt,headsep=8mm,footskip=12mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,fontspec,xeCJK,xcolor,tabularx,booktabs,array,fancyhdr,graphicx}
+\usepackage[unicode,colorlinks=true,linkcolor=teal,urlcolor=teal]{hyperref}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont{Consolas}
+\setCJKmainfont[BoldFont=Microsoft YaHei Bold]{SimSun}
+\setCJKsansfont[BoldFont=Microsoft YaHei Bold]{Microsoft YaHei}
+\setCJKmonofont{Microsoft YaHei}
+\definecolor{navy}{HTML}{162E48}
+\definecolor{teal}{HTML}{08685E}
+\definecolor{muted}{HTML}{506478}
+\definecolor{wash}{HTML}{EAF5F2}
+\definecolor{linegray}{HTML}{CDD8DB}
+\definecolor{rust}{HTML}{984016}
+\hypersetup{pdftitle={块筛卷积一定要付出对数因子吗？},pdfauthor={研究笔记}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{navy}块筛卷积的算术复杂度}
+\fancyhead[R]{\sffamily\small\color{muted}研究笔记\quad 2026.12}
+\fancyfoot[L]{\sffamily\footnotesize\color{muted}精确形式算术\enspace / \enspace 张量几何与计算下界}
+\fancyfoot[R]{\sffamily\color{teal}\bfseries\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\renewcommand{\footrulewidth}{0pt}
+\renewcommand{\baselinestretch}{1.24}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt}
+\setlength{\abovedisplayskip}{5pt plus 1pt}
+\setlength{\belowdisplayskip}{5pt plus 1pt}
+\setlength{\abovedisplayshortskip}{3pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\tabcolsep}{5pt}
+\raggedbottom
+\newcommand{\pg}[2]{\clearpage\phantomsection\pdfbookmark[1]{#2}{#1}\label{#1}%
+{\sffamily\color{teal}\bfseries\small #1\par}\vspace{-1mm}{\sffamily\bfseries\LARGE\color{navy}#2\par}\vspace{1.2mm}}
+\newcommand{\hd}[1]{\par\vspace{1mm}{\sffamily\bfseries\color{teal}#1\par}\nobreak\vspace{-2pt}}
+\newcommand{\key}[1]{\par\begingroup\setlength{\fboxsep}{9pt}\colorbox{wash}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\color{navy}#1}}\endgroup\par}
+\newcommand{\rf}[1]{\hyperref[#1]{第\pageref*{#1}页}}
+\newcommand{\emphc}[1]{\textcolor{navy}{\textbf{#1}}}
+\newcommand{\rmk}[1]{\textcolor{rust}{\textbf{#1}}}
+\newcommand{\field}{\mathbb K}
+\newcommand{\EE}{\mathbb E}
+\newcommand{\PP}{\mathbb P}
+\DeclareMathOperator{\rk}{rank}
+\DeclareMathOperator{\SR}{SR}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\Span}{span}
+\newcommand{\e}{\mathrm e}
+\newcommand{\floor}[1]{\left\lfloor#1\right\rfloor}
+\newcommand{\ceil}[1]{\left\lceil#1\right\rceil}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\inv}[1]{\overline{#1}}
+\newcommand{\og}[1]{\Omega_{\rm ar}(#1)}
+\newcommand{\cA}{\mathcal A}
+\newcommand{\cc}{\mathcal C}
+\newcommand{\T}{\mathsf T}
+\newcommand{\len}{\mathcal L}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\om}{\omega}
+\newcommand{\convref}{\hyperref[refs]{[F]}}
+\newcommand{\atgref}{\hyperref[refs]{[G]}}
+\newcommand{\Le}{\log n}
+\begin{document}
+\color{navy}
+
+
+
+\phantomsection\pdfbookmark[1]{结论与阅读路径}{start}
+{\sffamily\bfseries\color{teal}三个半小时研究记录\quad / \quad 复杂度下界\par}
+\vspace{2mm}
+{\sffamily\bfseries\huge\color{navy}块筛卷积一定要付出对数因子吗？\par}
+\vspace{1.5mm}
+\key{\emphc{一般精确域电路仍未定。} 对两张长度 $d=2\sqrt n+O(1)$ 的任意块筛表，本文推出加、减、乘门合计至少为 $(6.13807\ldots-o(1))d$。直接应用算术张量几何，原始三阶张量的最大归一化平面谱值只有 $d(1+o(1))$。这两件事都不足以判定单次计算能否做到 $O(d)$。}
+
+\hd{先看清比较的是哪一种成本}
+令 $L=\ln n$。这里的单次计算、代数极限和字操作按各自模型计费。
+\begin{center}\small
+\renewcommand{\arraystretch}{1.38}
+\begin{tabularx}{\linewidth}{@{}Xll@{}}
+\toprule
+度量 & 本文得到的下界 & 本文得到的上界\\ \midrule
+单次精确，二元加减乘全计 & $(\tfrac{17+\sqrt2}3-o(1))d$ & $d L^{5/4+o(1)}$ [F]\\
+单次精确，只计双线性乘法 & $(3-o(1))d$ & $d L^{1+o(1)}$\\
+边界秩，允许代数极限 & $d$ & $O(d\sqrt L)$\\
+渐近秩，固定 $n$ 后取张量幂 & $d$ & $(1+o(1))d$ [R]\\
+固定模数，按字读写每个表项 & $\Omega(d)$ & $d L^{1/4+o(1)}$ [I]\\
+\bottomrule
+\end{tabularx}
+\end{center}
+最后一行用到整数整除、进位和查表。若采用 [I]，这个模型能低于半个对数。只用已发表的经典结果，精确域电路有 $d L^{3/2+o(1)}$ 上界，固定模数有 $O(d\sqrt L\,(\ln L)^{O(1)})$ 上界。新推导尚未经过独立同行复核。方括号标明关键预印本依赖。
+
+\hd{哪几条结论最能回答原问题}
+\emphc{原题下界。} \rf{01}至\rf{04}先证 $(5-o(1))d$，\rf{26}至\rf{29}用五切片提高常数。这两步均不依赖新预印本。任意域上的形式恒等式都适用，\rf{44}还允许计费除法。只要求有限域上的取值正确则需另论。
+
+\emphc{为何不能照搬 FFT。} \rf{05}至\rf{11}分析几何证书、边界秩和多次调用。即使每次仅按表长收费，借助块筛算 Fourier 仍需付出半个对数 [F]。\rf{15}还给出一次线性限制最多能嵌入多大的普通卷积。
+
+\emphc{半对数在哪些条件下成立。} \rf{12}限制工作空间，\rf{45}限制复用范围，\rf{47}给出平均范数有界时的直接证明。\rf{25}核对原论文第 4.3 节，\rf{32}至\rf{39}处理多套网格与求值算法。
+
+\emphc{线性还差什么。} \rf{40}至\rf{42}把问题归结为一个确定的短区间。固定模数下，附篇 W14--W25 把三条腿都缩到 $O(\sqrt{n/\ln n})$ 个下标，其余部分给出严格线性算法。
+
+\small 主模型为非一致、无除法、任意常数和任意扇出。字运算规则在附篇说明。随附的 Lean 文件核验部分离散引理，未形式化整篇证明。点击页码可跳转，外部文献见\rf{refs}。
+
+
+
+\pg{01}{把全部输出写成同一个对称张量}
+记 $n\ge 2$，$m=\lfloor\sqrt n\rfloor$，按升序记
+\[
+ D=D_n=\{\lfloor n/t\rfloor:1\le t\le n\}=\{s_1<\cdots<s_d\}.
+\]
+这个集合是 $[1,m]$ 中的整数和 $\{\lfloor n/t\rfloor:1\le t\le m\}$ 的并。前者都能取到，因为对 $i\le m$ 有 $\lfloor n/i\rfloor\ge i$，故 $0\le n-i\lfloor n/i\rfloor<i\le\lfloor n/i\rfloor$。后者的元素严格递减，两部分至多重合一个点。于是 $d\in\{2m-1,2m\}$，且 $n\le d^2$。定义 $\bar x=\lfloor n/x\rfloor$。在 $D$ 上 $\bar{\bar x}=x$，它把升序反过来。
+
+\hd{允许什么输入}
+已知 $F(s)=\sum_{i\le s}f(i)$ 与 $G(s)=\sum_{i\le s}g(i)$ 在 $D$ 上的全部值。两张表独立且任意，不要求积性。目标是所有 $t\in D$ 的
+\[
+ H_t=\sum_{ij\le\lfloor n/t\rfloor} f(i)g(j).
+\]
+固定 $s_0=0$，$F(0)=G(0)=0$。令 $a_{s_i}=F(s_i)-F(s_{i-1})$，$b$ 同理。每块内的整数 $u$ 有相同的 $\lfloor n/u\rfloor$，即与右端点同商。而
+\[
+ \left\lfloor\frac n{uv}\right\rfloor
+ =\left\lfloor\frac{\lfloor n/u\rfloor}v\right\rfloor.
+\]
+所以可以依次把两个因子换成各自的块右端点。取 $c_t$ 为读出各输出的形式变量，就得到
+\[
+ \sum_{t\in D} H_t c_t
+ =\sum_{x,y,t\in D} T_{xyt}\,a_x b_y c_t,\qquad
+ T_{xyt}=\one_{xyt\le n}.\tag{1}
+\]
+前缀与差分是可逆线性变换。它们保持张量秩和免费线性操作模型中的乘法复杂度。讨论总门数时会直接使用原始前缀输入，或明确计入换基的代价。
+
+\hd{代数结构}
+令 $\pi(u)=\bar{\bar u}$ 对 $1\le u\le n$ 定义，$u>n$ 时用零元。令 $A$ 是具有基 $e_x$（$x\in D$）的 $d$ 维代数，$e_x e_y=e_{\pi(xy)}$，超界时乘积为零。上面的整除恒等式保证结合律。单位元是 $e_1$，其余基向量张成的理想 $J$ 满足 $J^{1+\lfloor\log_2 n\rfloor}=0$，且 $A/J=\field$。这是 Cardinal 的商代数 [C]。输出对乘积系数作一次前缀和及重排。
+
+\key{例子取 $n=16$。有 $D=\{1,2,3,4,5,8,16\}$，块 $(5,8]$ 的三个整数可压到 8。因此 $e_2e_3=e_8$，$e_3e_3=e_{16}$。固定 $t=1$ 后，矩阵 $[xy\le n]$ 的反对角线全为 1，线下全为 0，故秩为 $d$，在任意域上成立。}
+
+
+
+\pg{02}{为什么至少需要接近三倍表长的乘法}
+本节允许任意域上的线性运算免费。每个乘法门 $uv$ 的二次齐次部分为 $u_0v_2+v_0u_2+u_1v_1$，下标为次数。故使用 $r$ 个非标量乘法门就给出
+\[
+ xy=\sum_{\nu=1}^{r}\ell_\nu(x,y)\,r_\nu(x,y)\,w_\nu,\qquad x,y\in A,\quad w_\nu\in A .\tag{2}
+\]
+这里 $xy$ 表示代数乘法。允许两个线性形式都混合两组输入。以下给出 Bläser [B] 定理 1 在本题所需情形的证明，包含特征 2。
+
+\hd{引理 1 \quad 根基幂的下界}
+对任意整数 $b\ge1$，令 $h_b=\dim J^b$。则
+\[
+ r\ \ge\ d+2h_b-h_{2b-1}.\tag{3}
+\]
+\emphc{第一步。} 在 $J^b\times J^b$ 上选出 $2h_b$ 个独立线性形式，每项 (2) 至多选一个因子。为证明能选出，从 $U=V=0$ 开始，沿着 $0\subset\cdots\subset J^{b+1}\subset J^b$ 的逐维细化扩大 $U,V$。每个中间子空间都是理想，因为 $J\cdot J^i\subset J^{i+1}$ 且 $A=\field e_1+J$。
+
+设已选形式在 $U\times V$ 上构成对偶基，公共核为 $K$。要给 $U$ 添加 $x\notin U$ 时，先把 $(x,0)$ 调整为 $(x+u,v)\in K$，其中 $u\in U,v\in V$。若未选项的所有因子在此向量上都为零，把 $(0,e_1)$ 同样调成 $(u',e_1+v')\in K$。将 (2) 在这两个向量上作极化，即取和的值减去两个单独的值，便有
+\[
+ (x+u)(e_1+v')+u'v=0.
+\]
+因 $e_1+v'$ 可逆，推出 $x\in U$，矛盾。故可从一个未选项再选一个因子。扩大 $V$ 同理。全程没有除以 2。
+
+\emphc{第二步。} 最终的 $K$ 是 $J^b\times J^b$ 的补空间。令 $W$ 为 $(x,y)\in K$ 时全部 $xy$ 的线性包。对 $0\le j\le 2b-2$，写 $j=i+k$，$0\le i,k<b$。任取 $x\in J^i,y\in J^k$，其中 $J^0=A$。将其调整到 $K$ 只需给两者各加一个 $J^b$ 的元素，乘积模 $J^{j+1}$ 不变。故 $J^j\subset W+J^{j+1}$。逐层得到 $W+J^{2b-1}=A$。
+
+在 $K$ 上，选过的 $2h_b$ 个乘积都消失，其余项至少要张成 $W$，这就证明了 (3)。
+
+\key{这里使用的是精确多项式恒等式。若有限域算法只要求在域元素上取值相同，可能使用 $x^p=x$ 等恒等式，(2) 的取齐次分量步骤就不再自动适用。}
+
+
+
+\pg{03}{根基幂为什么会从几乎满维降到低维}
+记 $\Omega_{\rm ar}(u)$ 为包含重数的素因子总数，$\Omega_{\rm ar}(1)=0$。由基的乘法规则，
+\[
+ h_j=\#\{s\in D:\text{块 }(s^-,s]\text{ 中存在 }u\text{ 满足 }\Omega_{\rm ar}(u)\ge j\},\tag{4}
+\]
+其中 $s^-$ 是前一个端点。确实，$j$ 个大于 1 的整数相乘至少有 $j$ 个素因子。反过来可将这样的 $u$ 的素因子分成 $j$ 个非空组，再分别换为端点。
+
+\hd{一个带显式误差的估计}
+以下 $\ln$ 指自然对数。令 $L=\ln n$，$\ell=\ln L$，考虑充分大的 $n$。取
+\[
+ a=\frac1{2\ln 2},\quad b=\lceil a\ell\rceil,\quad I(z)=1-z+z\ln z,\quad
+ \gamma=I(a)=\tfrac12 I(2a)=0.04303566\ldots .
+\]
+我们证明 $d-h_b=O(dL^{-\gamma})$，$h_{2b-1}=O(dL^{-\gamma})$。
+
+对固定 $0<z<2$ 和 $X\ge 3$，有
+\[
+ \sum_{k\le X} z^{\Omega_{\rm ar}(k)}\ll_z X(\ln X)^{z-1}.\tag{5}
+\]
+写 $w(k)=z^{\Omega_{\rm ar}(k)}$。由欧拉乘积和 Mertens 估计 [M]，
+$\sum_{k\le X} w(k)/k\le \prod_{p\le X}(1-z/p)^{-1}\ll_z(\ln X)^z$。
+又由 Chebyshev 估计 $\sum_{p^r\le Y} z^r\ln p\ll_z Y$。为看清后者，固定足够大的 $R$，使 $1/R+\max(0,\log_2 z)<1$。前 $R-1$ 层直接估计，余层之和至多为常数倍的 $(\ln Y)Y^{1/R+\max(0,\log_2 z)}$。利用完全积性，
+\[
+ \sum_{k\le X}w(k)\ln k
+ =\sum_{j\le X}w(j)\sum_{p^r\le X/j}z^r\ln p
+ \ll_z X(\ln X)^z .
+\]
+对 $k>\sqrt X$ 除以 $\frac12\ln X$，其余用 $\sqrt X\sum_{k\le X} w(k)/k$，即得 (5)。
+
+\hd{从整数转回块}
+当 $m\le X\le 2n$，对 (5) 分别取 $z=a$ 和 $2a$。因 $a<1<2a$，$\og{k}<b$ 的整数个数为 $O(XL^{-\gamma})$，$\og{k}\ge2b-1$ 的个数为 $O(XL^{-2\gamma})$。取整只改变常数。
+
+小端点 $s\le m$ 的块都是单点。在 $U\le s<2U$、$U\ge m$ 时，令 $q=\lfloor n/s\rfloor$，块长 $\lfloor n/q\rfloor-\lfloor n/(q+1)\rfloor\gg U^2/n$，因为它至少为 1，也至少为 $n/(q(q+1))-1$。不计入 $h_b$ 的块内全部整数都落入低尾，所以此段至多有 $O((n/U)L^{-\gamma})$ 个这样的块。按 $U=m,2m,4m,\dots$ 求和即得第一式。
+
+对高尾，在 $s\le mL^\gamma$ 以内按整数数目估计，至多 $O(mL^\gamma L^{-2\gamma})$ 个。余下的端点总数就是 $O(n/(mL^\gamma))$。这证明第二式。
+
+
+
+\pg{04}{把加减法也计入下界}
+设 $r$ 为非标量乘法次数，$s$ 为加减法次数。由 (3) 和 (4) 的估计，对每个域都有
+\[
+ r\ge 3d-O(dL^{-\gamma}).
+\]
+下面证明 $s\ge 2d-O(dL^{-\gamma})$。这里的输入可直接取前缀表 $F,G$，无需先免费增加任何差分门。记 $R(T)$ 为通常的三阶张量秩。一个秩分解可用一项一次非标量乘法实现，故 (3) 也下界 $R(T)$，并且对任意扩域仍成立。
+
+\hd{引理 2 \quad 加法与混合对数导数}
+对任意具有 $d$ 个非零输出 $Q_i(F,G)$ 的双线性映射，在有理函数域
+$E=\field(F,G)$ 上，定义
+\[
+  D_F u=\frac{\nabla_F u}{u},\qquad
+  K(u)_{jk}=\frac{u\,\partial_{F_j}\partial_{G_k}u-
+     (\partial_{F_j}u)(\partial_{G_k}u)}{u^2}.
+\]
+$D_G$ 同理。这里只对非零有理函数使用记号，\emphc{不需要取域元素的对数}。输入和非零常数的 $K$ 为零，$K(uv)=K(u)+K(v)$。对 $u,v,u+v$ 都非零的加法门，直接求导有
+\[
+ K(u+v)=\frac{u}{u+v}K(u)+\frac{v}{u+v}K(v)
+ +\frac{uv}{(u+v)^2}(D_Fu-D_Fv)(D_Gu-D_Gv)^\top .\tag{6}
+\]
+减法换成加上 $-v$。恒等为零的门按零常数处理，它不会给非零后继引入新方向。于是所有输出的 $K(Q_i)$ 同时包含在至多 $s$ 个秩一矩阵的 $E$ 线性包中。这个结论允许任意扇出和共享。
+
+令 $M_i$ 是第 $i$ 个输出在原输入基中的双线性系数矩阵。由定义
+\[
+ M_i=Q_i K(Q_i)+\frac{\nabla_F Q_i\,(\nabla_G Q_i)^\top}{Q_i}.
+\]
+右端第二项每个输出至多一个秩一矩阵。因此 $R_E(T)\le s+d$。在扩域 $E$ 上重新用引理 1，得到 $s\ge2h_b-h_{2b-1}$。
+
+\key{\emphc{合计。} 设 $C_{\field}(n)$ 计所有二元加、减、乘门，常数任取，取值和复制连线免费。对任意域及任意整数 $b\ge1$，有
+\[
+ C_{\field}(n)\ \ge\ d+4h_b-2h_{2b-1},\qquad C_{\field}(n)\ge 5d-O(dL^{-\gamma}),
+\]
+其中右端的渐近估计取上一页的 $b$。换回 $n$ 后为 $(10-o(1))\sqrt n$。常数增大并不能证明任何正的对数指数。}
+
+\small 式 (6) 本身也适用于除法门，因为 $K(u/v)=K(u)-K(v)$。计费除法版本见\rf{44}。若模型免费提供任意线性组合，只保留乘法次数结论。
+
+
+
+\pg{05}{原始张量的几何证书能有多强}
+\key{\emphc{定理 3。} 令 $\lambda=\ln d$。直接对 (1) 的三个因子任意作平面放置，并取算术张量几何 \atgref\ 定理 1.1 第一部分中的任意相容谱函数。按三点凸包的半周长归一化后，其最大谱值满足
+\[
+ d\ \le\ \sup \Phi(T)\ \le\ d\bigl(1+O(\exp(-c\sqrt{\lambda}))\bigr) \tag{7}
+\]
+其中 $c>0$ 是绝对常数。由矩形格式定理 [R]，任意域上的渐近秩也满足同一上下界。这排除了直接用原始张量的这种谱值证明任何发散乘子。}
+
+\hd{几何归一化}
+把三个因子放在平面点 $P_1,P_2,P_3$，记其凸包半周长为 $\Delta>0$，线段按长度计。这里把几何代价的对数底统一换成 $\e$，即 $H=\Delta\ln\Phi$。所需性质是局部线性映射不增加代价，谱值对张量积相乘、对直和相加，长度 $r$ 的连线传递 $q$ 个值的标签时花费 $r\ln q$。普通和是直和的限制，故谱值次可加。两点重合时将因子合并，直接使用矩阵秩。取两个因子在同一点，由 (1) 的满秩切片得下界 $d$。若只取互异点，可令两点趋于重合，或用恒等切片的连线下界。
+
+\hd{把三维格式转换为一个圆}
+按降序重排三个非负数 $a\ge b\ge c'$。定义
+\[
+ U(a,b,c')=\begin{cases}
+ a,&a^2\ge b^2+(c')^2,\\
+ 2R_{\triangle},&a^2<b^2+(c')^2,
+ \end{cases}
+\]
+第二行是三边 $a,b,c'$ 构成的锐角三角形的外接圆直径。记 $a_1,a_2,a_3$ 为重排前的量。对数维数不超过这三个数的张量可从一个辅助点 $O$ 向三点分别发送标签，在 $O$ 处给出系数。故
+\[
+ \ln\Phi\le \Delta^{-1}\min_O\sum_i a_i|P_i-O|\ \le U(a,b,c').\tag{8}
+\]
+证明最后一步。取加权距离和的极小点，从 $O$ 向各 $P_i$ 引长度 $a_i$ 的向量 $v_i$。若 $O=P_i$，相应向量可在长度不超过 $a_i$ 的圆盘内选取。由极小点条件可令 $\sum_i v_i=0$，这是距离函数的次梯度条件。依次首尾相接，写为 $v_i=q_i-q_{i-1}$，下标循环。
+
+三个 $q_i$ 可平移到半径 $U/2$ 的圆盘中，证明见下页。于是
+\[
+ \sum_i a_i|P_i-O|=\sum_i v_i\cdot P_i
+ =\sum_i q_i\cdot(P_i-P_{i+1})\le \tfrac12 U\sum_i|P_i-P_{i+1}|=\Delta U .
+\]
+
+
+
+\pg{06}{按经验分布分解张量幂}
+\hd{最小覆盖圆与边长}
+一组三点 $q_i$ 的最小覆盖圆半径 $\rho$ 满足
+\[
+ \rho^2=\max_{\theta_i\ge0,\ \sum_i\theta_i=1}
+ \sum_{i<j}\theta_i\theta_j\,|q_i-q_j|^2.\tag{9}
+\]
+右边是以加权均值为中心的方差，故不超过左边。最小圆的圆心属于圆周上接触点的凸包，否则向这些点稍微移动圆心就能缩小半径。用该凸组合即取到等号。
+
+因此边长逐项减小不会增大所需半径。若边长上限 $a,b,c'$ 已构成锐角三角形，直接与外接圆比较。若 $a^2\ge b^2+(c')^2$，令边长上限 $a$ 对应点 1、2，(9) 右边至多为
+\[
+ a^2\{\theta_1\theta_2+\max(\theta_1,\theta_2)\theta_3\}\le a^2/4.
+\]
+这也包括三条上限不构成三角形的情形，同时证明了 $U$ 关于各坐标单调。
+
+\hd{从支撑集到边际熵}
+固定 $n$，取 $k$ 次张量幂，将同一方向的因子合并。每项的三个长度 $k$ 的指标串有联合经验分布 $\mu$，且其支撑在 $xyt\le n$ 上。按 $\mu$ 把张量写成至多 $(k+1)^{d^3}$ 项普通和。每个分量在第 $i$ 个方向使用的指标串不超过 $\exp(kH_i)$，其中 $H_i$ 是该边际分布的自然对数熵。事实上，每个同类型串在独立边际抽样下的概率都是 $\exp(-kH_i)$。
+
+用 (8)、次可加性及 $U$ 的一次齐次性，取 $k$ 次根再令 $k\to\infty$，得到
+\[
+ \ln\Phi(T)\le \max_{\mu:\,\supp\mu\subseteq \supp T} U(H_1,H_2,H_3).\tag{10}
+\]
+这里的极限是先固定 $n$ 再增加幂次，不提供单次电路。
+
+\hd{推广到渐近秩}
+记 $\widetilde R(V)=\lim_{k\to\infty}R(V^{\otimes k})^{1/k}$，同方向总是合并。若采用 [R] 定理 1.2，格式对数为 $a,b,c'$ 的任意张量满足 $\ln\widetilde R(V)\le U(a,b,c')$，可在 (10) 中把 $\Phi$ 换成 $\widetilde R$。
+这里仅需渐近秩的次可加性。对任意 $\varepsilon>0$，存在常数 $C_\varepsilon$ 使 $R(V^{\otimes j})\le C_\varepsilon(\widetilde R(V)+\varepsilon)^j$ 对所有 $j\ge 0$ 成立。展开 $(V+W)^{\otimes k}$，对两张量用此式、二项式定理和秩的次乘性，再取根取极限即可。满秩展平给 $\widetilde R(T)\ge d$。
+
+
+
+\pg{07}{乘积约束如何压住熵}
+令 $(X,Y,Z)$ 服从 (10) 的任意分布，三个边际熵按降序记为 $a,b,c'$，用对称性把它们对应到 $X,Y,Z$。以下所有常数与分布无关。由同概率权重 $1/x$ 归一化后的相对熵非负，
+\[
+ H(X)\le \EE\ln X+\ln\sum_{x\in D}x^{-1},\qquad
+ a+b+c'\le 2\lambda+O(\ln\lambda).\tag{11}
+\]
+因为 $XYZ\le n$，$\sum_{x\in D}1/x\le1+\ln n$，且 $\ln n\le2\lambda$。
+
+\hd{第一步 \quad 仅两个大熵接近上限时才需要分析}
+若 $U>\lambda$，只可能处在锐角情形。设最小角为 $\theta\le\pi/3$。另两角之和为 $\pi-\theta$ 且均不超过 $\pi/2$，其正弦和至少为 $1+\cos\theta$。用正弦定理得到
+\[
+ a+b+c'\ge 2U+c'(1-\tan(\theta/2)),\qquad
+ a+b\ge 2U-(c')^2/U .
+\]
+所以 $c'=O(\ln\lambda)$。写 $s=2\lambda-a-b$，则
+\[
+ 0\le s,\qquad s+2(U-\lambda)\le (c')^2/U
+ =O((\ln\lambda)^2/\lambda).\tag{12}
+\]
+到这一步已足以排除所有发散乘子。以下给出更强的误差项。
+
+\hd{第二步 \quad 利用整除商的精确对偶}
+设 $w(x)=\tfrac12\ln(x/\bar x)$，$\nu$ 是 $D$ 上的均匀分布。对偶使 $w$ 关于 0 对称。若 $w(x)\le-u$，则 $x\le\sqrt n\,\e^{-u}$，故 $\nu\{|w|\ge u\}\le 2\e^{-u}$。由对称性和这个尾界，$|r|\le1/2$ 时 $\ln\EE_\nu\e^{rw}\le C r^2$，例如用二阶余项及 $\EE_\nu w^2\e^{|w|/2}=O(1)$。对指数加权后的 $\nu$ 使用相对熵非负，有
+\[
+ r\EE w(X)\le \lambda-a+C r^2.
+\]
+取两个符号、$|r|=\sqrt{\lambda-a}$，零亏损时直接用均匀分布，可得 $|\EE w(X)|\ll\sqrt{\lambda-a}$，对 $Y$ 也成立。由 $\bar X\ge YZ,\ \bar Y\ge XZ$，有 $w(X)+w(Y)+\ln Z\le0$。因此 $\EE\ln Z\ll\sqrt s$。
+
+令 $p=\PP(Z>1)\le \EE\ln Z/\ln2$。条件在 $Z>1$ 上，用与 $z^{-2}$ 成比例的分布比较熵，得 $c'\le -p\ln p-(1-p)\ln(1-p)+2\EE\ln Z+O(p)\ll\sqrt s\ln(\e/s)$。若 $s=0$ 则 $c'=0$，与 $U>\lambda$ 矛盾。否则由 (12) 消去 $s$ 得 $\lambda\ll\ln^2(\e/s)$，再由 (12) 得 $U-\lambda\ll\exp(-c\sqrt\lambda)$。代入 (10) 即证 (7)。
+
+
+
+\pg{08}{边界秩的半个对数上界}
+\key{\emphc{定理 4。} 对代数闭包上的边界秩，$\underline R(T)\ll\sqrt{n\ln n}$。这是一份允许参数趋于零的分解。只要能把目标写成秩至多 $r$ 的张量族的代数极限，就有 $\underline R\le r$。这里的极限指 Zariski 闭包，任意特征皆可使用。}
+
+\hd{一个整数上的局部代价}
+给定 $v\ge1$，张量 $[xyt=v]$ 的边界秩至多为约数个数 $\tau(v)$。扩大到全部约数，再按质因子分解，它是各 $p^a\parallel v$ 对应的 $[i+j+k=a]$ 的张量积。后者是模 $Z^{a+1}$ 的乘法张量，第三个方向反序。将模多项式换成 $\prod_{i=0}^a(Z-\eta c_i)$，各 $c_i$ 互异。$\eta\ne0$ 时可用 $a+1$ 点求值，余式系数在 $\eta=0$ 处仍有定义。限制每个方向的指标子集不会增大边界秩。
+
+\hd{分层对数取整}
+对 $s=1,2,4,\ldots,S$，令 $A_s$ 是 $\lceil s\ln x\rceil,\lceil s\ln y\rceil,\lceil s\ln(t/n)\rceil$ 三个整数的和，$T_s=[A_s\le0]$。对 $v=xyt$ 有 $s\ln(v/n)\le A_s<s\ln(v/n)+3$。固定 $v$ 时 $A_s$ 只有至多三个连续的可能值，给定三项各自模 3 的余数即可确定。因此在 $[xyt=v]$ 上继续筛选指定的 $A_s$，代价至多增加 27 倍。$T-T_S$ 仅涉及 $n\e^{-2/S}<v\le n$。
+
+用初等估计
+\[
+ \sum_{V-H<v\le V}\tau(v)\ll H\ln(2V)+\sqrt V\qquad (V\ge1,\ 0<H\le V).\tag{13}
+\]
+因为一个因子不超过 $\sqrt V$，逐个数其倍数即可。最终修正的边界秩为 $O((n/S)\ln n+\sqrt n)$。$T_1$ 用长度 $O(\ln n)$ 的多项式卷积即可。若 $s\ge2$，取整满足 $2A_{s/2}=A_s+h$，$h$ 是三项中奇数的个数。分成八种奇偶组合后，$T_s-T_{s/2}$ 只需处理 $A_s=q$，其中 $q\in\{0,-1,-2\}$。
+
+\hd{用形式参数区分循环卷积的同余项}
+记 $s=S/2^j$，$P=4s(j+1)$。对固定 $q$ 和固定奇偶组合，先做
+\[
+ [A_s\equiv q\bmod P]\,u^{A_s-q}.\tag{14}
+\]
+当 $u\ne0$，幂可拆到三条腿上，模 $P$ 的条件由一次循环卷积给出，秩至多 $2P-1$。下一页扣除所有负幂项，随后才可以在 $u=0$ 取值。
+
+
+
+\pg{09}{为什么消去负幂付得起}
+式 (14) 中负幂 $u^{-kP}$（$k\ge1$）对应 $A_s=q-kP$。此时
+\[
+ V\e^{-3/s}<v\le V,\qquad V=n\exp((q-kP)/s)\le n\e^{-4k(j+1)} .
+\]
+若 $V<1$ 则没有整数可扣。否则 (13) 及模 3 分类表明，去掉该幂的整张系数张量所需的边界秩为
+\[
+ O\!\left(\frac{n\ln n}{s}\,\e^{-4k(j+1)}
+       +\sqrt n\,\e^{-2k(j+1)}\right).
+\]
+固定 $u\ne0$，非零数乘不影响边界秩。扣除后只剩非负整数幂。因此在 $u=0$ 恰好剩下 $[A_s=q]$，没有任何近似误差留在目标张量中。这里先对每个固定非零 $u$ 取得统一的边界秩上限，再用该上限的集合是闭集这一性质，无需假设各处的参数可独立作数值舍入。
+
+\hd{求和}
+由于 $1/s=2^j/S$，
+\[
+ \sum_{j\ge0}(j+1)\frac S{2^j}=4S,\qquad
+ \sum_{j\ge0}\sum_{k\ge1} 2^j\e^{-4k(j+1)}<\infty .
+\]
+另一项的双重和也收敛。由边界秩的次可加性，
+\[
+ \underline R(T)\ll
+ \ln n+S+\frac{n\ln n}{S}+\sqrt n.
+\]
+取介于 $\sqrt{n\ln n}$ 和 $2\sqrt{n\ln n}$ 之间的 2 的幂，即得定理 4。
+
+\hd{从极限返回精确计算的障碍}
+用 $P=4s(j+1)$ 的好处是，分辨率最高的一层只需长度 $O(S)$ 的循环卷积。若保留完全展开的对数下标，长度会是 $O(S\ln n)$。代价是出现了 $u^{kP}$ 的正幂。对固定参数值，这些正幂一般不为零。
+
+例如只看一层，写 $z=u^P$，扣掉负幂后得到
+\[
+ B_0+zB_1+\cdots+z^K B_K,\qquad K=O\bigl(\ln n/(j+1)\bigr).
+\]
+只要求 $B_0$ 时，可以取极限。若改用一般的 $K+1$ 点精确插值，最细层的调用次数上界又多了一个 $\ln n$。这说明这份构造尚未给出单次精确的半对数算法。
+
+\key{边界秩上界不提供相同的普通秩上界，也没有对线性变换计费。定理 3 与定理 4 的量词不同。前者允许固定 $n$ 后重复取幂，后者针对这一张量本身的代数极限。}
+
+
+
+\pg{10}{为什么无法直接搬用 Fourier 下界}
+\key{\emphc{定理 5（采用 \convref\ 的鲁棒下界）。} 允许把任意规模的块筛卷积当作可多次、串联、并联调用的门。每次只按其表长 $d_i$ 收费。若再用 $s$ 个普通二元域运算门，形式计算出 $J$ 份独立的 $N$ 点 Fourier 变换，则
+\[
+ s+\sum_i d_i=\Omega(JN\sqrt{\log N}).\tag{15}
+\]
+同一结论适用于 $J$ 份长度 $N$ 的普通多项式乘法。这是关于归约成本的下界，方向不能反过来读。}
+
+这里 Fourier 变换取同阶有限交换群的正向或逆向变换，要求域中群阶可逆且含所需单位根。普通多项式乘法则对任意域成立。例如果真能把 $N$ 点 Fourier 变换化成常数次表长 $O(N)$ 的块筛加上线性开销，就会违背 (15)。
+
+\hd{线性化后的一次调用}
+对整个电路在原点取一次齐次分量。每个普通门只需一个二元线性门。对于块筛门，设常数输入的块质量为 $a,b$，一次输入的前缀表是 $U,V$，则第 $t$ 个输出的一次项为
+\[
+ \sum_{\substack{y\in D\\ty\le n}}
+ \big[b_y U(\lfloor n/(ty)\rfloor)+a_y V(\lfloor n/(ty)\rfloor)\big].\tag{16}
+\]
+所有访问的位置都属于 $D$。这一步没有把任意线性变换当成免费运算。
+
+\hd{给路径分配整数长度}
+按表中位置 $1\le i\le d$ 定义 $w_i=1+2\lceil\log_2(d/i)\rceil$。因为 $\lceil\log_2(d/i)\rceil$ 等于满足 $i2^k<d$ 的非负整数 $k$ 的个数，$\sum_i w_i\le5d$。每个普通门长度为 1。块筛门两组输入各放一列长度 $w_i$ 的传递节点，在输出处各放一个长度 $w_j$ 的求和节点。因此总长度 $W\le s+15\sum_i d_i$。
+
+当 $t=s_j$、$x=\lfloor n/(ty)\rfloor=s_i$ 时，$ijy\le xty\le n\le d^2$。故
+\[
+ 2^{-(w_i+w_j)}
+ \le \tfrac14(ij/d^2)^2\le \frac1{4y^2}\le\frac1{2y(y+1)} .\tag{17}
+\]
+从输出回看，(16) 的两组分支权重和不超过 $\sum_{y\ge1}1/(y(y+1))=1$。普通二元门也有此性质。由无环性，每个最终输出到所有输入路径的 $2^{-\text{路径总长度}}$ 之和至多为 1，因而总长度小于 $k$ 的路径不到 $2^k$ 条。节点长度只是证明工具。
+
+
+
+\pg{11}{时间展开与低秩加稀疏的矛盾}
+\hd{用到的外部定理}
+令 $A$ 是 (15) 的 Fourier 矩阵，$h=JN$。用 \convref\ 定理 1.2 的零状态特例。存在绝对常数 $\beta,\eta>0$，在代数闭包上，$A$ 不属于下列集合的 Zariski 闭包
+\[
+ \left\{B+Z:\ \rk B\le\beta h,\quad
+ |\supp Z|\le \eta h\,2^{\sqrt{\log_2 N}/8}\right\}.\tag{18}
+\]
+证明也允许 $J$ 随 $N$ 增长，矩阵可在各份之间混合。以下将该文的等长时间展开推广到 (17) 给出的不等长节点。
+
+\hd{两种移位}
+把每个标量同时放在 $k$ 个时间坐标上，令 $De_i=e_{i+1}$，$De_k=0$，$R=I+D$。向量 $e_1,Re_1,\ldots,R^{k-1}e_1$ 在任何特征都构成基，因为展开后对应三角矩阵的对角线为 1。在这组基上让 $R_0$ 与 $R$ 在前 $k-1$ 个向量上的作用相同，最后一个向量送到 0。则
+\[
+ R_0^k=0,\quad \rk(R-R_0)=1,\quad \rk(R^w-R_0^w)\le w.
+\]
+最后一步直接用 $R^w-R_0^w=\sum_{\ell=0}^{w-1}R^\ell(R-R_0)R_0^{w-1-\ell}$。
+
+给每个长度 $w$ 的节点在输出时施加 $R^w$ 或 $R_0^w$，分别得到两个传递矩阵。逐个替换节点，差通过秩至多 $w$ 的矩阵分解。因此总差秩至多 $W$。使用 $R_0$ 时，长度至少 $k$ 的整条路径均消失，每一行至多有 $k2^k$ 个非零元。使用 $R$ 时，传递矩阵按时间下三角，对角块均为原变换 $A$。
+
+用 $\operatorname{diag}(1,z,\ldots,z^{k-1})\otimes I_h$ 在输出端左乘，在输入端右乘其逆。$z\ne0$ 时不改变秩和支撑数上限。令 $z$ 趋于 0，下三角的严格下部消失，说明 $I_k\otimes A$ 落在秩至多 $W$、总支撑数至多 $kh\cdot k2^k$ 的和的闭包内。只对两个矩阵的和取极限。
+
+\hd{比较预算}
+取 $k=\lfloor\sqrt{\log_2 N}/16\rfloor$。充分大的 $N$ 有 $k2^k\le\eta 2^{\sqrt{\log_2 N}/8}$。把 (18) 用于 $kJ$ 份，迫使 $W>\beta kh$，即得 (15)。有界的 $N\ge2$ 用互不成比例的非平凡输出计数补足。
+
+多项式乘法先扩域，取 $r=\lfloor N/2\rfloor$ 或其前一个正整数使域特征不整除 $r$。取 $r$ 次本原根 $\xi$，$b(j)=j(j-1)/2$。固定一个因子在 $r-1+u$ 的系数为 $\xi^{-b(u)}$，$|u|<r$，其余为零。另一因子在 $j$ 处放 $\xi^{b(-j)}x_j$，$0\le j<r$。将第 $r-1+i$ 个系数乘 $\xi^{b(i)}$，由 $b(i)+b(-j)-b(i-j)=ij$ 得离散 Fourier 变换。
+
+
+
+\pg{12}{一个会产生半个对数的空间条件}
+\key{\emphc{定理 6。} 考虑按 $t\in D$ 升序或降序写出 $H_t$ 的无除法直线程序。输入只读、可反复访问，输出只能写，任何可以跨步重用的中间域元素都计入工作空间。若空间为 $M\ge1$，则非标量乘法次数至少为
+\[
+ \Omega\!\left(\sqrt n+n^{2/3}M^{-1/3}\right).
+\]
+若 $M=O(\sqrt n/(\ln n)^{3/2})$，下界即为 $\Omega(\sqrt{n\ln n})$。工作空间有 $\Theta(\sqrt n)$ 个域元素时这里只得到线性下界。}
+
+\hd{构造一段带有许多独立系数的输出}
+先处理 $1\le B=o(\sqrt n)$，取
+\[
+ T_0=\left\lfloor(nB)^{1/3}/8\right\rfloor,\qquad
+ X=\left\lfloor T_0/(8B)\right\rfloor .
+\]
+在 $[T_0,2T_0)$ 中任取 $B$ 个连续的整数 $t$，对 $X\le x<2X$ 记 $q_{t,x}=\lfloor n/(xt)\rfloor$。这里 $t,x\le m$。这 $BX$ 个商都不同。
+
+若 $x$ 相同，两个分母至少相差 $X$。若 $x$ 不同，至少相差 $T_0-2XB\ge3T_0/4$。分母均不超过 $4XT_0$，所以两个未取整的商相差至少 $n/(16XT_0^2)>1$。同样的估计给出 $q_{t,x}>q_{t+1,x}$。取整不会破坏严格区分。
+
+在第一组输入只保留这些 $a_x$，第二组仍用原前缀坐标，输出变成
+\[
+ H_t=\sum_{X\le x<2X}a_x G(q_{t,x}).
+\]
+这段正是一个任意 $B\times X$ 矩阵乘一个向量，各矩阵元是不同的输入。若再把 $B$ 个输出线性投影为 $r$ 个独立的组合，沿 $G$ 方向的矩阵展平秩为 $rX$。对 $H_t-H_{t+1}$ 结论相同，因为 $G(q_{t,x})-G(q_{t+1,x})$ 的最大非零下标各不相同。这是三角消元，与符号和特征无关。
+
+\hd{跨段保留的寄存器能抵消多少}
+取 $B=2M$，把上述 $t$ 范围切成互不相交的完整段。进入一段时至多有 $M$ 个寄存器，其各自的混合二次部分至多给出 $M$ 张固定系数矩阵。其后每个新乘法门仅新增至多两个秩一混合矩阵，因为它的一次因子可同时含两组变量。一个旧二次部分乘以常数时不增加新方向。
+
+段内 $B$ 个输出中可以取 $B-M$ 个独立组合，使旧矩阵的系数同时消失。因此该段至少需要 $(B-M)X/2$ 个新乘法门。下一页将这些互不重叠的时间段相加。
+
+
+
+\pg{13}{输出次序、区间复用与适用范围}
+每一段从前一段最后一个输出写完之后开始，首段可从程序起点计。提前计算但仍要用到的量必须留在寄存器中。共有 $\lfloor T_0/B\rfloor$ 段，故总乘法次数至少为常数倍的
+\[
+ T_0 X\asymp T_0^2/B\asymp n^{2/3}B^{-1/3}.\tag{19}
+\]
+当 $B\le c_0\sqrt n$，取足够小的绝对常数 $c_0$ 即可保证 $T_0\ge16B$、$2T_0+1\le m$ 和上述取整估计。更大的 $B$ 由一般线性下界补足。定理 6 得证。
+
+\hd{另一种限制，不要求顺序输出}
+把所有门的混合二次分量提取出来。每个乘法门贡献一个秩至多 2 的混合矩阵，再乘上描述它对全部输出贡献的系数向量。这里取的是该门在整个计算中的净系数，允许任意次数复用。若对每一项，该系数向量在 $H_t$ 坐标下只落在 $B$ 个连续位置，或统一在相邻输出差分坐标下满足这个条件，则
+\[
+ \#\{\text{非标量乘法门}\}\gg \sqrt n+n^{2/3}B^{-1/3}.
+\]
+因为每段所需的 $G$ 方向展平秩至少为 $BX$，而一项至多影响两段，每段贡献至多 2。相邻差分在 $t<m$ 即为 $H_t-H_{t+1}$。这个条件允许前缀累加，但不包括有任意远距离复用的所有电路。
+
+\hd{一般模型中仍有一条无条件约束}
+记每项在上述某一种统一输出坐标下的支撑直径加一为 $b_\nu$，零向量取 0。以长度 $B$ 分段时，一项最多覆盖 $2+b_\nu/B$ 段，且不可能超过总段数。于是所有一般电路都满足
+\[
+ \sum_{\nu:b_\nu>0}
+ \min\!\left(2+\frac{b_\nu}{B},\left\lfloor\frac{T_0}B\right\rfloor\right)
+ \ \ge\ \frac{BX}2\left\lfloor\frac{T_0}B\right\rfloor .
+\]
+当大量项同时横跨远距离的输出时，这个不等式不再迫使乘法个数超线性。仅仅知道电路的门数，不能自动得到连续支撑假设。
+
+\key{\emphc{举例。} 若按商值依次写出，希望只用 $O(\sqrt n)$ 次乘法，定理 6 强制保留 $\Omega(\sqrt n)$ 个工作域元素。若允许输出表本身充当可读写的暂存区，那么这张表也属于工作空间。这里没有推断所有 OI 程序都受小空间限制。}
+
+
+
+\pg{14}{允许相消与不允许相消的差距}
+本页从块质量 $a,b$ 出发。若输入原本是前缀，先差分本身已经用到了减法。所说的非负运算指在非负实系数上使用加法和乘法，仍要求形式恒等。
+
+\hd{定理 7 \quad 非负张量秩的精确计数}
+记 $\mathcal P=\{(x,y,z)\in D^3:xyz\le n\}$，按三个坐标分别比较。则
+\[
+ R_+(T)=\#\max(\mathcal P)=9n^{2/3}+O(\sqrt n).
+\]
+非负双线性算法的乘法数恰等于此数，非负电路总门数为 $\Theta(n^{2/3})$。
+
+\emphc{下界。} 每个非负秩一项的支撑是一个笛卡尔积，必须完全包含在 $\mathcal P$ 内。这样的积集合不可能同时含两个不同的极大元，因为它还含有二者的逐坐标最大值。非负电路中产生二次项的乘法也满足这一限制。去除无用的零项和恒零分支后，能送到双线性输出的非标量乘法不得含更高次项或同侧二次项，否则无从消去。因此每个这样的门只给一个非负秩一项。
+
+\emphc{上界。} 对每个三元组指定最大坐标，若并列，取位置序号最小者。固定另外两坐标 $x,y$ 后，最大坐标在 $D$ 中取一个连续区间，右端为 $z=\lfloor n/(xy)\rfloor$。非空区间的顶点为极大元。事实上 $n-xyz<xy$，任一坐标增 1 都至少使乘积增加 $xy$。反过来每个极大元一定是其区间顶点。故有恰好这么多互不相交的积集合，每个给出一个非负秩一项。
+
+为控制加法，可在二分区间树的每个节点预先算好左半所有后缀和、右半所有前缀和。每个所需的连续区间在分开两端点的节点上只需一次加法，单点直接读出。总预处理 $O(d\log d)$。若区间在输出端，逆向传递同一套线性加法，将各项加至相应输出，扇出的求和成本由原连线总数控制。全程不需要减法。
+
+\hd{计数}
+按 $x\le y\le z$ 排序。令 $u=\lfloor n^{1/3}\rfloor$，则
+\[
+ \#\{x\le y\le z\text{ 的极大元}\}
+ =\sum_{x=1}^{u}\bigl(\lfloor\sqrt{n/x}\rfloor-x+1\bigr)
+ =\tfrac32n^{2/3}+O(\sqrt n).
+\]
+这里 $x,y\le m$ 都是合法端点，$z$ 由右端点唯一决定。对每个 $x$，$x=y$ 或 $y=z$ 各至多一例。乘以 $6$ 后修正并列，就得到主项 9。
+
+
+
+\pg{15}{直接嵌入普通卷积，尺寸最多有多大}
+\key{\emphc{定理 8。} 若只允许对 (1) 的三个方向分别作线性映射，一次能嵌入的普通多项式乘法，按输入多项式的长度计，最大量级是 $\Theta(n^{1/3})$。即使嵌入互相独立的多份乘法，所有长度之和也不超过 $3\lfloor n^{1/3}\rfloor$。}
+
+\hd{构造达到该量级的子问题}
+置 $u=n^{1/3},\,r=\lfloor u/128\rfloor,\,\rho=16/u$。对 $0\le i,j<r$ 及 $0\le k\le 2r-2$ 取
+\[
+ x_i=\lceil u\e^{\rho i}\rceil,\quad y_j=\lceil u\e^{\rho j}\rceil,\quad
+ t_k=\lceil u\e^{-\rho(k+1/2)}\rceil .
+\]
+充分大的 $n$ 下，这些整数均小于 $m$，每条腿内部各不相同。取整前的三个数均大于 $u/2$，上取整使每项的自然对数增加量小于 $2/u$。未取整时乘积相对 $n$ 的对数为 $\rho(i+j-k-1/2)$，距零至少 $8/u$。所以
+\[
+ T_{x_i y_j t_k}=\one_{i+j\le k}.
+\]
+相邻 $k$ 作差即得到全部 $2r-1$ 个乘积系数。输入端只需对选中位置取前缀，并将其复制到中间整段，额外门数 $O(r)$。采用 \convref\ 的普通卷积下界，可给出这个子问题的 $\Omega(r\sqrt{\log r})$ 下界。其数量级小于全表本来就有的线性下界。
+
+\hd{为何不能堆叠到表长}
+一个切片是一个方向的向量乘上其余两方向的一张矩阵。切片秩为写成这类项之和的最少项数，允许各项取不同方向。每个非零三元组中至少一个坐标不超过 $u$，按第一个满足该条件的位置分组，立即得到 $\SR(T)\le3\lfloor u\rfloor$。线性限制不会增加切片秩。
+
+普通多项式乘法在代数闭包上能限制为同长度的逐点乘法。只需选足够多互异的点，对输入插值、对输出求值。多份独立产品同理。长度总和为 $r'$ 时，就得到 $r'$ 维对角张量。它的切片秩等于 $r'$。若三个方向分别用了 $a,b,c$ 个切片，在第一方向取向量消去这 $a$ 个切片，剩余矩阵秩至多 $b+c$。而余维至多 $a$ 的子空间内有至少 $r'-a$ 个非零坐标的向量，只需在一组主元位置上指定 1。对角矩阵的秩因而至少是 $r'-a$。所以 $a+b+c\ge r'$。
+
+\hd{与多次调用的区别}
+本页只排除一次线性限制。定理 5 允许串联使用各种尺寸的块筛，还允许外接任意成本计入总账的普通算术门。二者从不同方向说明了为何不能只靠识别出一段多项式乘法来给全表加上半个对数。
+
+
+
+\pg{16}{同时有数值误差与整除误差时}
+\hd{算术张量几何的双误差下界}
+令 $Y$ 为 (1) 在第二条腿取前缀输入 $G$ 后的系数张量。此时
+\[
+ Y_{xty}=\one_{xt\le n}\,\one_{y=\lfloor n/(xt)\rfloor}\qquad (x,t,y\in D).
+\]
+考虑一个具有 $B$ 个相邻输出的段，取第 12 节的 $X$ 个输入位置。在 $G$ 方向展平，再限制到所得到的 $BX$ 个不同的 $y$ 位置，得到 $BX$ 阶置换矩阵。不同输出段读取的是张量中的不相交条目，即使它们在 $G$ 上的下标可能有重叠。
+
+假设 $Y=Z+G_0+E$，$Z$ 的条目属于 $2^{-b}\mathbb Z$，$G_0$ 的条目属于 $2^q\mathbb Z$，$b\ge0,q\ge1$ 为整数。若这一段选中子矩阵上的误差 Frobenius 范数至多 $\varepsilon\sqrt{BX}$，$0\le\varepsilon<1$，则据 \atgref\ 定理 2.1，该段 $Z$ 的展平秩至少是
+\[
+ (1-\varepsilon^2)\,BX\,
+ \frac{q-\log_2(1+\varepsilon/\sqrt{1-\varepsilon^2})}{q+b} .\tag{20}
+\]
+例如 $b\le q$、$\varepsilon\le 1/4$ 时，这是 $\Omega(BX)$，整除误差的绝对数值不受限制。
+
+\hd{用到的行列式论证}
+重排成单位矩阵，记其阶为 $D_0=BX$。$I-E$ 在其核上迫使 $E$ 为恒等，故秩 $s\ge(1-\varepsilon^2)D_0$。设 $Z$ 的秩为 $r<s$。取 $Z+G_0$ 的非零 $s$ 阶子式，逐行展开，至多可选 $r$ 行来自 $Z$。所以其绝对值至少为 $2^{q(s-r)-br}$。另一方面，奇异值的几何均值不超过平方均值的平方根，其绝对值至多为 $(1+\varepsilon\sqrt{D_0/s})^s$。比较即得 (20)。若 $r\ge s$，结论直接成立。
+
+设共有 $J$ 个完整段。若所选条目上 $\|E\|_F^2\le JBX/32$，至少半数段满足 $\varepsilon\le1/4$。当 $b\le q$，且 $Z$ 写成秩一项之和、每项的输出支撑在至多 $B$ 个相邻位置上，按段求和仍给 $\Omega(n^{2/3}B^{-1/3})$ 项。这是带算术近似的局部下界。误差条件是对选中条目的明确限制，不能换成任意的全表相对误差。
+
+\hd{同一对象的局部谱值}
+[AG] 的同时比较定理对整张量给出每个被选中的局部泛函 $P_\lambda(T)\le H(T)$。因此直接给原始 $0,1$ 张量选择不同素数，并取其中一个这样的局部值，也不能超过 (7) 的上限。该判断没有排除先构造其他辅助张量再比较的做法。
+
+
+
+\pg{17}{原算法的分桶和修正要花多少代价}
+本节针对 OI Wiki 给出的单尺度构造。令 $x,y,t\le m$，处理这三条腿都小的部分。若 $t>m$、$x>m$ 或 $y>m$，可另行处理。取任意实数 $S\ge1$，令 $a(x)=\lceil S\ln x\rceil$。主步骤计算
+\[
+ A(z)=\sum_{x\le m}f_x z^{a(x)},\quad
+ B(z)=\sum_{y\le m}g_y z^{a(y)},\qquad
+ [z^{\le S\ln(n/t)}] A(z) B(z).
+\]
+方括号的最后一种写法指取次数不超过所给实数的全部系数之和。实际漏项满足
+\[
+ xyt\le n,\qquad a(x)+a(y)> S\ln(n/t).\tag{21}
+\]
+它们都在 $n\e^{-2/S}<v=xyt\le n$，但下界不能靠数整个候选区间来证明。
+
+\hd{定理 9 \quad 对计算过程作出的限定}
+以下均为二元形式域电路计费，系数可任取，所有对数指数都相对于 $\sqrt n$。
+\begin{center}\small
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\linewidth}{@{}X l@{}}
+\toprule
+算法必须完成的中间任务 & 对数因子下界\\ \midrule
+得到 $A B$ 的每个非零系数，按短区间独立给出修正 & $\Omega(\ln n)$\\
+完整通用多项式乘法子程序，按短区间独立给出修正 & $\Omega((\ln n)^{5/4})$\\
+完整通用多项式乘法子程序，逐个实际漏项计费 & $\Omega((\ln n)^{7/4})$\\
+\bottomrule
+\end{tabularx}
+\end{center}
+后两行调用 \convref\ 对通用乘法的下界，且都有匹配到 $o(1)$ 指数的上界。第一行不要求使用稠密乘法器。
+
+“短区间”意为把 $v$ 轴分成不相交、直径小于 $n^{0.42}$ 的区间。要求各段对每个 $t$ 的修正和作为单独的形式量可读出，允许各段共享内部运算。也可以改成按段独立分解为双线性乘积项并分别计数。只在最后读出跨段总和、允许任意相消的电路没有受到这一限制。
+
+“完整通用”意为实际调用的子程序须能接受所用长度的任意两张系数表，按子程序完整门数计费。利用固定稀疏位置删掉其门后，不能再引用通用乘法下界。若仍给出全部非空桶乘积系数，只能使用第一行。逐个实际漏项计费的版本规定每个非零三元组至少花一次操作。
+
+\key{取 $S\asymp m\ln n/\ln\ln n$ 等其他尺度也包括在内。以上下界针对明确的中间任务，并不假定所有正确电路都要生成这些中间量。}
+
+
+
+\pg{18}{实际漏项的计数引理}
+记 $L=\ln n$。先设 $1\le S\le n^{0.51}$，取
+\[
+ H=\frac{n}{64\max(S,n^{0.49})}.
+\]
+我们证明在 $n-H<v\le n$ 内，(21) 至少有 $\gg H L^2$ 个三元组，并且至少有 $\gg H L$ 个不同的 $(v,t)$。用到的是落在真边界附近的点，不能只用连续体体积代替整数计数。
+
+\hd{把取整误差放在 $t$ 一侧}
+取 $n^{0.10}\le x\le n^{0.11}$。取 $[n^{0.42},n^{0.44}]$ 内完整、不相交的二倍区间 $[R,2R)$，令 $Y=n/x,\ \delta=H/(2xR)$。则 $n^{0.89}\le Y\le n^{0.90}$ 且
+\[
+ n^{-0.06}/128\le\delta\le n^{-0.01}/128.
+\]
+若 $R\le t<2R$ 满足
+\[
+ 0<\{Y/t\}<\delta,\qquad
+ \bigl\|S\ln(n/t)\bigr\|_{\mathbb R/\mathbb Z}\ge1/16,\tag{22}
+\]
+则令 $y=\lfloor Y/t\rfloor$。三个指标均不超过 $m$，$n-H<xyt\le n$。因 $S\ln(n/(xyt))\le 2SH/n\le1/32$，有 $S\ln(xy)>\lfloor S\ln(n/t)\rfloor$。故 (21) 必然成立。
+
+\hd{证明 (22) 有 $\gg R\delta$ 个解}
+记 $e(w)=\exp(2\pi\mathrm i w)$，权重 $g(t)=1-\cos(2\pi S\ln(n/t))$。对充分大的 $n$，统一地有 $\sum_{R\le t<2R}g(t)\ge0.4R$。若 $S\le n^{0.2}$，把振荡和与积分比较，误差为 $O(1+S)$，积分绝对值至多 $3R/\sqrt{1+4\pi^2 S^2}<0.48R$。若 $S>n^{0.2}$，二阶导估计 [V] 给出 $O(\sqrt S+R/\sqrt S)=o(R)$。
+
+取非负非零光滑函数 $\psi$，支撑紧含于 $(0,1)$，$\psi\le1$。把 $\psi(u/\delta)$ 作周期 1 延拓，记为 $\Psi$。其 Fourier 系数满足
+\[
+ \widehat\Psi(0)=c_\psi\delta>0,\qquad
+ |\widehat\Psi(h)|\ll_A\delta(1+|h|\delta)^{-A}.
+\]
+这是换元和分部积分。系数绝对值之和为 $O(1)$，取 $A=6$ 后，$|h|>n^{0.10}$ 的尾和为 $o(\delta)$。
+
+剩下需对 $1\le|h|\le n^{0.10}$、$k=0,\pm1$ 控制相位 $F(t)=hY/t+kS\ln(n/t)$。下一页给出一致界。
+
+
+
+\pg{19}{消去相位抵消的短区间}
+令 $V=|h|Y/R+|k|S$，有 $n^{0.45}\ll V\ll n^{0.58}$。作变量替换 $t=Rz,\ 1\le z\le2$。二阶导数满足
+\[
+ R^2 F''(Rz)=\frac{2hY/R+kSz}{z^3}.
+\]
+去掉分子绝对值小于 $n^{-0.10}V$ 的部分，长度为 $O(Rn^{-0.10})$。因为只有两项数量级相当且符号相反时才可能发生，且此时关于 $z$ 的斜率绝对值 $\asymp V$。其余部分把分子绝对值按二倍分层，对每层使用 [V]，得到
+\[
+ \left|\sum_{R\le t<2R}e(F(t))\right|
+ \ll 1+Rn^{-0.10}
+ +L\bigl(\sqrt V+Rn^{0.05}/\sqrt V\bigr)
+ =o(R\delta).\tag{23}
+\]
+最后一步只用 $R\ge n^{0.42}$、$\delta\gg n^{-0.06}$ 以及 $V$ 的上下界。特别是 $\sqrt V\ll n^{0.29}$，严格小于 $R\delta$ 的最小幂次。
+
+将 Fourier 级数代回去，由 (23) 不加权的和为
+$\sum_t \Psi(Y/t)=(c_\psi+o(1))R\delta$，加权和至少为 $(0.4c_\psi-o(1))R\delta$。违反 (22) 第二个条件时，$g(t)\le1-\cos(\pi/8)<0.08$。其余点 $g(t)\le2$，故确实有 $\gg R\delta$ 个解。
+
+\hd{计三元组，再计真正不同的行}
+每个 $x$ 和每个二倍区间得到 $\gg H/x$ 个漏项。对全部 $x$ 求和及对 $\asymp L$ 个二倍区间求和，得到 $\gg H L^2$ 个漏项。若只取素数 $x$，由 Mertens 公式，
+\[
+ \sum_{n^{0.10}\le p\le n^{0.11}}\frac1p
+ =\ln(0.11/0.10)+o(1)>0.
+\]
+这给出 $\gg H L$ 个漏项。固定 $(v,t)$ 后，作为 $v$ 的素因子，$x\ge n^{0.10}$ 至多有 10 种可能，$y$ 随之确定。故不同 $(v,t)$ 的个数也至少是 $\gg H L$。
+
+\hd{为何跨段共享不能破坏这次计数}
+同一短段、同一 $t$ 内，两个不同的 $v$ 至少相差 $t\ge n^{0.42}$，故选中行互异。每行选一个见证单项式 $f_xg_y$。在另一选中行中，它若还出现，则乘积会改变至少 $xy\gg n^{0.56}$。另一段若有选中点，整段都在宽 $H+2n^{0.42}$ 的范围内，无法发生这种变化。若 $t$ 相同，$v$ 就相同，也不会落入另一段。故这些修正行含有一个单位子矩阵，在每个域上线性无关。
+
+
+
+\pg{20}{平衡两个不可回避的中间任务}
+\hd{非空乘积桶的个数}
+令 $D_0=\min(S,n^{0.51})$。对任意 $Q\in[n^{0.89},n^{0.90}]$，存在 $x,y\le m$ 满足
+\[
+ Q(1-1/(64n^{0.51}))<xy\le Q .
+\]
+事实上取 $R=n^{0.44}$，$Y=Q$，$\delta=Q/(128 Rn^{0.51})$，在 (23) 中只用 $k=0$ 及相应的不加权光滑计数，选到一个 $x\in[R,2R)$，再令 $y=\lfloor Q/x\rfloor$。所有指数范围与上面一致。
+
+在长度 $0.01L$ 的 $\ln Q$ 区间每隔 $4/D_0$ 取一个目标。相应的非空桶号落在
+\[
+ [S\ln Q-S/(32n^{0.51}),\ S\ln Q+2).
+\]
+这些区间不相交，故有 $\Omega(D_0 L)$ 个非空桶。各桶系数在块质量坐标下有不相交的单项式支撑，换回前缀坐标仍独立。因此若必须全部算出，即使知道稀疏位置，也需要这么多门。第 19 节的独立修正行也是二次齐次式。每个乘法门至多新增一个二次方向。
+
+\hd{证明定理 9}
+当 $S<n^{0.49}$ 时修正量已经大于所需下界。当 $S>n^{0.51}$ 时非空桶数已经足够。所以只需在中间范围内比较，记 $H\asymp n/S$。第一行由
+\[
+ \max\{S L,(n/S)L\}\ge\sqrt n\,L
+\]
+得到。对于完整通用乘法器，由 \convref\ 得 $\Omega(S L^{3/2})$。按短段单独给出修正时，或逐一处理实际漏项时，分别有
+\[
+ \max\{S L^{3/2},(n/S)L\}\ge\sqrt n\,L^{5/4},\qquad
+ \max\{S L^{3/2},(n/S)L^2\}\ge\sqrt n\,L^{7/4}.
+\]
+使用最大值而非相加，因此允许两项之间有计算共享。取 $S\asymp mL^{-1/4}$ 或 $mL^{1/4}$ 分别得到匹配的上界指数，具体见下一页。
+
+\key{这里按数学式 $a(x)+a(y)\le S\ln(n/t)$ 处理，右边等价于向下取整。若另一种实现把右边也上取整，(22) 的充分条件不能原样照搬。本文没有用一个固定的浮点实现来定义原问题。}
+
+
+
+\pg{21}{精确域电路的上界与原论文的核算}
+\hd{按 $v$ 合并修正}
+对 $v\in(n\e^{-2/S},n]$，把 $v$ 的全部约数按质因子指数排成一个长 $\tau(v)$ 的盒子。设 $q=xy\mid v$，则
+\[
+ a(x)+a(y)\in\{\lceil S\ln q\rceil,\ \lceil S\ln q\rceil+1\}.
+\]
+给 $x,y$ 按 $a$ 的奇偶分别着色，四个组合就确定应不应该把 $q$ 的卷积值加给 $t=v/q$。对不在输入范围的约数置零。这是周康阳 [ZK] 第 4.3 节的关键合并方法。
+
+若盒子的混合进制为 $r_1,\ldots,r_k$，设 $P_i=\prod_{j\le i}r_j$，对从零开始的下标 $u$ 赋色 $c(u)=\sum_{i=1}^k\lfloor u/P_i\rfloor\bmod(k+1)$。当 $u+w<\tau(v)$ 时，$c(u+w)-c(u)-c(w)$ 模 $k+1$ 正好是进位总次数。取同余为零，恰好保留逐坐标相加不越界的项。将下标 $u$ 放在 $2(k+1)u+c(u)$ 处，普通乘法后按颜色取回即可 [Z]。故只需常数次长度 $O(\tau(v)(1+\ln\tau(v)))$ 的多项式乘法。
+
+\hd{上界}
+对任意固定 $\varepsilon>0$，局部工作为 $O_\varepsilon(\tau(v)^{1+\varepsilon})$。用 Shiu 短区间定理 [S]，设 $W\asymp n/S$，这里取 $S=mL^{-1/4}$，则
+\[
+ \sum_{n-W<v\le n}\tau(v)^{1+\varepsilon}
+ \ll_\varepsilon W L^{2^{1+\varepsilon}-1}.
+\]
+令 $\varepsilon$ 可任意小，得到 $W L^{1+o(1)}$。按 \convref，两大步合计
+\[
+ S L^{3/2+o(1)}+(n/S)L^{1+o(1)}
+ =\sqrt n\,L^{5/4+o(1)}.
+\]
+其余两类贡献直接枚举 $O(mL)$ 项即可。若逐三元组修正，用 $\sum\tau_3(v)\ll W L^2$，再取 $S=mL^{1/4}$ 得 $\sqrt n\,L^{7/4+o(1)}$。
+
+\hd{原文第 9 页少了哪一项}
+[ZK] 在对 $\tau(v)\,\omega(v)\log\tau(v)$ 求和时，内层约数函数短区间主项带着 $\ln R$。代入 $R\approx n/(pq^e)$，对文中选取的小素数幂，$\ln R\asymp\ln n$。下一步写成 $W(\ln\ln n)^2$ 时这个因子没有保留。甚至 $\sum_{n-W<v\le n}\tau(v)\gg W\ln W$，只数 $d\le W/2$ 的倍数即可。故这一段不能推出截图的时间界。其他方法仍有可能达到这一上界。固定模数的另一种构造见附篇。
+
+
+
+\pg{22}{剩下的核心只有哪一块}
+\hd{将普通短 Dirichlet 卷积排除出正对数指数的瓶颈}
+附篇 W1 给出在任意交换环上用 $O(M(1+\ln\ln(M+2))^2)$ 次环运算计算 $ij\le M$ 的所有普通 Dirichlet 乘积系数的算法。先把每个输出下标分成完整高次素数幂与平方自由两部分，再在后半部按素因子个数分层做子集卷积。将其转置还可以处理一条腿超过 $m$ 的两类贡献。
+
+更一般地，取 $K\ge1$、$A=\lfloor m/K\rfloor$、$M=\lfloor n/(A+1)\rfloor$。对于三条腿中某一条 $x>A$ 的条件，其余两条的乘积 $yt$ 必不超过 $M$。计算长度 $M$ 的截断 Dirichlet 卷积，再将每个 $q=yt$ 对应的值乘上 $\sum_{A<x\le n/q}a_x$ 并加和即可。序列只在 $D$ 的位置有值。依次把三个区域按第一条超界的腿分开，其他位置用零掩码排除已算的部分。取三线性形式关于输出读出变量的系数，可逆向转置其线性计算，或用逐门求导以常数倍的门数同时得到所有系数。
+
+因此处理这三个区域只需 $O(mK(1+\ln\ln n)^2)$ 个门。当 $K=(\ln n)^{o(1)}$ 时，对数指数仍为零。
+
+\hd{再去掉自动满足阈值的部分}
+在 $x,y,t\le A$ 的剩余立方体中，若任意两坐标的乘积不超过 $M$，则三者乘积自动不超过 $n$。这三个事件的并集可用 $O(m)$ 次运算处理。单个事件用一次前缀求和，两个事件的交按共享的坐标枚举，例如
+\[
+ \sum_{x\le A} a_x\left(\sum_{y\le \min(A,\lfloor M/x\rfloor)} b_y\right)
+               \left(\sum_{t\le \min(A,\lfloor M/x\rfloor)} c_t\right).
+\]
+三个事件的交按最大坐标分配，并列取序号最小者。只要最大值与其余两个分别满足条件，最小两者就自动满足。仍是两条前缀相乘。容斥并转置即可。
+
+\key{当 $K=(\ln n)^{o(1)}$ 时，全问题的任何固定正幂对数下界都会传给下面的限制问题
+\[
+ x,y,t\le A,\qquad xy,xt,yt>M,\qquad xyt\le n .
+\]
+这里$\,K\,$可取 1 或缓慢增长。即使只用 $K=1$，这也排除了把普通 Dirichlet 卷积的调和级数直接当作不可避免成本的做法。}
+
+\small 对严格 $O(\sqrt n)$ 目标，$(\ln\ln n)^2$ 仍不能忽略。这里的化简只针对固定正的对数指数。
+
+
+
+\pg{23}{线性运算免费时的精确上界}
+\hd{普通张量秩}
+对任意域上的一次精确计算，有
+\[
+ 3d-O(dL^{-\gamma})\le R(T)\le \sqrt n\,L^{1+o(1)} .
+\]
+下界来自引理 1。上界在第 21 节取 $S=m$，局部修正的总秩已受 $\sqrt n\,L^{1+o(1)}$ 控制，大下标部分直接枚举 $O(mL)$ 项。主乘积是长度 $O(mL)$ 的多项式乘法。在无限域上做求值插值，秩至多为长度的两倍。
+
+小有限域 $K=\mathbb F_q$ 下也够用。记长度 $N$ 的秩为 $r(N)$。取 $h=\lceil\log_2(8N)\rceil$，有足够多互异的 $h$ 次首一不可约多项式。确实，$\mathbb F_{q^h}$ 中次数小于 $h$ 的元素都在真子域中，个数至多 $\sum_{i\le h/2}q^i$，故充分大的 $h$ 下不可约多项式至少有 $q^h/(2h)$ 个。
+
+选 $\lceil(2N-1)/h\rceil$ 个，用余式相乘再作中国剩余插值，得到 $r(N)\le\lceil(2N-1)/h\rceil r(h)$。于是对任意固定 $\varepsilon>0$ 由归纳得 $r(N)=O_\varepsilon(N(\ln N)^\varepsilon)$。这里只用到 $3(\ln h)^\varepsilon\le(\ln N)^\varepsilon$ 对充分大的 $N$ 成立。
+
+\hd{若既允许极限又计算线性门}
+定义边界电路大小为能在系数空间的代数极限中得到目标的电路大小上限，允许参数化标量。采用 \convref\ 的上界时，
+\[
+ \underline C(T)\ \le\ \sqrt n\,L^{3/4+o(1)} .
+\]
+沿用定理 4，取 $S\asymp mL^{-1/4}$ 的 2 次幂，只细化 $J=\lceil\log_2 L\rceil$ 次。最粗层 $s_0=S/2^J$ 直接用长度 $O(S)$ 的卷积。其余层周期之和仍为 $O(S)$，用普通乘法后折回，主成本 $SL^{1/2+o(1)}$。逐层装入和取回的门数为 $O(d(1+J))$。
+
+对负幂与最终补漏的区间，令其上端为 $V$。若 $V\ge n^{0.8}$，用第 21 节精确的局部除数盒算法，区间长度可上取 $O(V/s)$，满足 Shiu 定理的长度条件，合计 $O((n/S)L^{1+o(1)})$。其余每个区间长至多 $n^{0.31}$，共 $O(L^2)$ 个，穷举所有三元组仅需 $n^{0.31+o(1)}$。标签用模 3 和奇偶的联合分类，保证按指定负幂精确扣除。稀疏输出只连接实际发生的项。总门数遂有上述界。
+
+\small 这些电路是非一致的。对 $n$ 预先决定桶号、素因子分解和布线是允许的。若要求统一字程序及显式预处理时间，应按附篇的计费重算。
+
+
+
+\pg{24}{再检查两个容易误读的界}
+\hd{局部复用下界的幂次能否达到}
+可以，若只问 $n,B$ 的多项式幂次，允许附带对数损失。在先算输出差分、每个乘法贡献到连续至多 $B$ 个差分的限制下，取 $1\le B\le m$，记 $U=\lceil(nB)^{1/3}\rceil$。对 $t>U$ 的差分直接按 $xy\le n/U$ 枚举，将每项只送往 $\lfloor n/(xy)\rfloor$ 所在的差分，代价 $O((n/U)L)$。
+
+对 $t\le U$ 的输出差分每 $B$ 个分一段。使用一次共同的线性装桶，允许 $x,y$ 取遍 $D$，按第 17 节的单尺度方式取 $S=U$。每一段独立重算一份桶多项式乘积，只在本段使用，包括得到最后一个差分所需的下一前缀。即使同样的乘积被多次算出，这也符合所定义的逐门支撑限制。用 \convref\ 或传统的准线性乘法，总计
+\[
+ O\big((1+U/B)\,U L^{O(1)}\big).
+\]
+所有段合计每个修正三元组最多访问两次。由 (21) 和 [S] 仅需 $O((n/U)L^2)$ 次操作。因为 $U^2/B$ 与 $n/U$ 都是 $O(n^{2/3}B^{-1/3})$，结合第 13 节有匹配的多项式幂次。此处没有保证相同的工作空间上界。
+
+\hd{熵上界的极小误差不代表张量秩一定有间隙}
+第 7 节得到 $\ln\widetilde R(T)\le\lambda+O(\exp(-c\sqrt\lambda))$。只使用支撑和边际熵的式 (10) 本身，通常还不能把误差消成零。以下给出本题中的见证。
+
+以概率 $1-p$ 均匀取 $(x,\bar x,1)$，以概率 $p$ 取 $(x,y,2)$，其中 $x,y$ 在 $1$ 到 $\lfloor m/2\rfloor$ 之间独立均匀。两部分都落在支撑上。前两个边际相对于 $D$ 上均匀分布的密度为 $1+p(g-1)$，其中 $0\le g\le 6$ 对充分大 $n$ 成立。由 $\ln s\le s-1$ 知熵亏损至多 $C p^2$。记两个相等的大熵为 $a$，小熵为 $c'=H_{\rm bin}(p)\ge p\ln(1/p)$，则
+\[
+ U(a,a,c')=\frac{a}{\sqrt{1-(c')^2/(4a^2)}}
+ \ \ge\ \lambda-Cp^2+\frac{p^2\ln^2(1/p)}{8\lambda}.
+\]
+取 $p=\exp(-A\sqrt\lambda)$，固定 $A$ 足够大，右边严格超过 $\lambda$。这是关于证明中熵表达式的下界，不能反推 $\widetilde R(T)>d$。
+
+
+
+\pg{25}{第 4.3 节的代价表达式可以精确到阶}
+仍记 $L=\ln n,\ \ell=\ln L$。设 $n^{0.49}\le W\le n^{0.51}$，$I=(n-W,n]$。对 [ZK] 用于估算每个整数代价的表达式，实际上有
+\[
+ \boxed{\displaystyle \sum_{v\in I}\tau(v)\,\omega(v)\,\ln\tau(v)
+       \asymp W L\ell^2.}\tag{24}
+\]
+这里 $\omega(v)$ 只数不同素因子。式 (24) 针对求和表达式本身，不能由此直接下界所有计算同一修正量的方法。
+
+\hd{下界只用约数计数}
+由 $\ln\tau(v)\ge(\ln2)\omega(v)$，以及 $d\mid v$ 时 $\omega(d)\le\omega(v)$，
+\[
+ \sum_{v\in I}\tau(v)\omega(v)^2
+ \ge\sum_{d\le W/2}\omega(d)^2 \#\{v\in I:d\mid v\}
+ \ge\frac W2\sum_{d\le W/2}\frac{\omega(d)^2}d .
+\]
+在平方中只保留不同素数 $p,q\le W^{1/10}$，再写 $d=pqj$，最后的和至少为
+\[
+ \sum_{\substack{p,q\le W^{1/10}\\p\ne q}}\frac1{pq}
+ \sum_{j\le W/(2pq)}\frac1j\ \gg\
+ (\ln W)(\ln\ln W)^2.
+\]
+因为 $W/(2pq)\ge W^{4/5}/2$，素数倒数和用 [M] 即可。
+
+\hd{上界保留全部低阶因子}
+对 $u\ge0$，$u^2\ll\ell^2\e^{u/\ell}$。又 $\omega(v)\le\ln\tau(v)/\ln2$。由 Shiu [S] 的一致形式，取 $w(v)=\tau(v)^{1+1/\ell}$，它受 $\tau^2$ 一致控制，故
+\[
+ \sum_{v\in I}\tau(v)(1+\ln\tau(v))^2
+ \ll \ell^2 W L^{2^{1+1/\ell}-1}\ll W L\ell^2 .
+\]
+这就完成 (24) 的上界。特别地，$\ell^2$ 前的 $L$ 无法在这项求和里去掉。
+
+\hd{不用新的 Fourier 预印本时}
+在复数精确运算中用传统 FFT，第 21 节主乘法代价为 $O(SL^2)$，局部代价为 $O((n/S)L\ell^2)$。取 $S\asymp m\ell/\sqrt L$ 得 $O(mL^{3/2}\ell)$。任意域用 Cantor--Kaltofen [CK] 的乘法代替，仍有 $m L^{3/2+o(1)}$ 的上界。这里 $S$ 始终是乘在 $\ln x$ 上的分辨率，区间长度另记为 $W$，避免把两个互为倒数比例的参数混用。
+
+
+
+\pg{26}{把加减法下界再提高一个表长}
+\key{\emphc{加强定理。} 直接使用原始前缀表 $F,G$ 作为输入，所有域上的形式算术电路满足
+\[
+ s\ \ge\ 3\bigl(d-2\lfloor n^{1/3}\rfloor\bigr)-1 .
+\]
+这里 $s$ 只数二元加减法，允许标量乘法免费。结合\rf{03}，在无除法模型下，总门数至少为 $6d-O(dL^{-\gamma})=(12-o(1))\sqrt n$。}
+
+\hd{用全部变量的二阶导数}
+写 $F_i=F(s_i),G_i=G(s_i)$，将输出也按前缀端点排为 $Q_i=H_{\bar s_i}$。把两组输入合在一起，记为 $z$，对每个变量用导子 $\partial'_j=z_j\partial_{z_j}$。对非零有理函数 $u$ 令
+\[
+ p_j(u)=\partial'_j u/u,\qquad L_{jk}(u)=\partial'_k p_j(u).
+\]
+常数和单个输入的 $L$ 都为零。乘积的 $L$ 相加，商的 $L$ 相减。把第 4 节式 (6) 中的导数换成这些导子，每个二元加减门至多新增一个矩阵
+$(p(u)-p(v))(p(u)-p(v))^\top$ 的方向。故在有理函数域上，所有 $L(Q_i)$ 都在同一组至多 $s$ 个秩一矩阵的线性包中。
+
+从这些矩阵取任意相同的行列限制，再取三个线性组合 $A,B,C$，定义
+\[
+ \mathcal K(A,B,C)=\begin{pmatrix}0&A&B\\-A&0&C\\-B&-C&0\end{pmatrix}.
+\]
+单个秩一方向给出的贡献是一个三阶交替矩阵与该方向的 Kronecker 积，秩至多 2，特征 2 亦然。于是 $\rk\mathcal K\le 2s$。这就是三切片的 Koszul 展平。
+
+\hd{何时可以代入全 1}
+我们先对有理函数上的 $\mathcal K$ 证明秩上界，随后才把输入都代为 1。此时每个 $Q_i=1$，故由输出公式定义的 $\mathcal K$ 没有极点，所有阶数大于 $2s$ 的子式仍为零。即使某个中间门在这一点的值等于零，也无需在该点计算它的 $p$ 或 $L$。恒等于零的门按零常数处理。
+
+\small 只用普通二阶导数会使单个输入也贡献对角项。改用 $z_j\partial_{z_j}$ 以后，输入自身的对数导数是常向量，因而无需为这部分额外付费。
+
+
+
+\pg{27}{三张切片几乎填满整个展平}
+写 $r_0=\lfloor n^{1/3}\rfloor$，取 $I=\{r_0+1,\ldots,d-r_0\}$，$N=|I|=d-2r_0$。设 $N>0$，否则结论显然。对每个输出，只保留 $F_j,G_j$ 中 $j\in I$ 的行列。用 $M_i$ 表示 $Q_i$ 在原前缀输入中的双线性系数矩阵。
+
+当输入全为 1 时，只有两个块质量 $f_1=g_1=1$ 非零。固定 $G$ 时 $Q_i=F_i$，固定 $F$ 时 $Q_i=G_i$。于是 $L(Q_i)$ 的两个纯二阶块为零，混合块是 $M_i-e_i e_i^\top$ 在 $I$ 上的限制。
+
+若 $i\in I$，则 $\bar s_i=s_{d+1-i}>n^{1/3}$。两个输入下标也大于 $n^{1/3}$。质量坐标下对应系数全为零，改回前缀坐标时每个位置只涉及该下标及其后一项，仍全为零。故 $L(Q_i)$ 的混合块正是 $-e_i e_i^\top$。对 $i=d$，原质量系数为 $[j+k\le d+1]$，两次相邻差分后，限制到 $I$ 得
+\[
+ M_{jk}=[j+k=d+1]-[j+k=d]\qquad(j,k\in I).
+\]
+
+\hd{选择线性组合}
+写 $J(X)=\left(\begin{smallmatrix}0&X\\X&0\end{smallmatrix}\right)$。取对角元互异的 $N$ 阶对角矩阵 $D_0$，必要时先扩域。可选
+\[
+ A=J(\mathrm{Id}_N),\qquad B=J(D_0),\qquad C=J(M).
+\]
+$A=A^{-1}$。消掉 $\mathcal K$ 左上角的两个块行列，得到
+\[
+ \rk\mathcal K
+ =4N+\rk( C A^{-1}B-B A^{-1}C )
+ =4N+2\rk(MD_0-D_0M).
+\]
+最后这个交换子的反对角线上，除可能的正中一项以外都是非零的对角元之差，反对角线下方全零。若有正中一项，删去对应行列即可。故秩至少为 $N-1$。代回 $2s\ge \rk\mathcal K\ge6N-2$ 即得加强定理。
+
+\key{这个证明使用了前缀坐标的输入。对任意免费线性预处理，输入的 $L$ 未必为零，因此不能原样转移加强定理。乘法下界则仍然允许自由换基。}
+
+
+
+\pg{28}{五个切片进一步提高常数}
+\key{\emphc{本文最强的一般下界。} 在第 26 节的相同模型中，令 $d_2=|D_{\lfloor n/2\rfloor}|$。则
+\[
+ s\ge \tfrac83 d+\tfrac23 d_2-O(n^{1/3}),\quad
+ \boxed{\displaystyle C_{\field}(n)\ge
+ \frac{17+\sqrt2}{3}\,d-O(dL^{-\gamma}) .}
+\]
+常数 $(17+\sqrt2)/3=6.138071\ldots$。证明只用前述导数、初等线性代数和整除商。}
+
+\hd{五个矩阵的展平}
+仍记 $I,N,J$ 如前页。设 $W$ 有基 $e_0,\ldots,e_4$，$U=\langle e_1,\ldots,e_4\rangle$。对五个 $2N$ 阶矩阵 $A_i$，考虑从 $\field^{2N}\otimes\bigwedge^2 W$ 到 $\field^{2N}\otimes\bigwedge^3 W$ 的线性映射
+\[
+ \mathcal D=\sum_{i=0}^4 A_i\otimes(e_i\wedge -).
+\]
+非零向量外乘的秩为 $\binom42=6$，只需将该向量作为首个基向量即可看出。所以若 $A_i$ 都从输出的 $L$ 线性组合而来，$\rk\mathcal D\le6s$。第 26 节的特化论证仍适用。
+
+选 $A_0=J(\mathrm{Id}_N)$，$A_1=J(D_0)$，$A_2=J(D_0^2)$，其中 $D_0=\mathrm{diag}(\xi_i)_{i\in I}$ 的对角元两两不同。取 $A_3=J(M_1)$，$A_4=J(M_2)$，此处 $M_t$ 指 $H_t$ 在 $I$ 上的混合系数矩阵，$t=1,2$。对充分大 $n$，这两个输出的前缀序号都在 $I$ 外。故全 1 处确有这些组合。
+
+\hd{消掉一个满秩块}
+由 $\bigwedge^2 U$ 到 $e_0\wedge\bigwedge^2 U$ 的子块给出 $6$ 份 $A_0$。消去此块后，剩余映射从 $e_0\wedge U$ 到 $\bigwedge^3 U$，去掉共同的 $e_0$ 因子，差一个整体符号为
+\[
+ \sum_{1\le i<j\le4}
+ (A_i A_0^{-1} A_j-A_j A_0^{-1} A_i)\otimes(e_i\wedge e_j\wedge -).
+\]
+这是对另外两块作乘积得到的 Schur 补。也可直接将 $\sum_{i>0} A_i\otimes(e_i\wedge-)$ 与中间的 $A_0^{-1}$ 相乘两次，按 $i,j$ 和 $j,i$ 合并。
+
+
+
+\pg{29}{两个反对角线给出的独立主元}
+用体积元将 $\bigwedge^3 U$ 与 $U^*$ 对应。剩余矩阵的第 $a,b$ 块由 $\{1,2,3,4\}\setminus\{a,b\}$ 的两个下标给出，符号来自排列，对角块为零。因 $D_0,D_0^2$ 交换，最后两行与最后两列交出的块为零。两个交叉块互为转置至多差一个符号。将前两行、后两列各自翻转并调符号后，一个交叉块恰为下列矩阵的两份，记 $[D,M]=DM-MD$。
+\[
+ K=\begin{pmatrix}
+ [D_0,M_1]&[D_0,M_2]\\
+ [D_0^2,M_1]&[D_0^2,M_2]
+ \end{pmatrix}.
+\]
+所以 $\rk\mathcal D\ge 12N+4\rk K$。这里对块矩阵
+$\left(\begin{smallmatrix}*&B\\\pm B^\top&0\end{smallmatrix}\right)$ 用了秩至少 $2\rk B$，可从两个互为转置的可逆子块直接读出。
+
+\hd{每列最后出现在哪一行}
+对 $t=1,2$ 写 $n_t=\lfloor n/t\rfloor$。恒等式
+$\lfloor n_t/j\rfloor=\lfloor n/(tj)\rfloor$ 保证 $D_{n_t}\subseteq D_n$。对 $s_j\in D_{n_t}$，以 $s_i=\lfloor n_t/s_j\rfloor$ 配对。只保留 $i,j\in I$、$i\ne j$ 的列。因为配对是反序对合，至多舍去 $4r_0+1$ 列。
+
+在前缀系数矩阵 $M_t$ 的第 $j$ 列，最后一个非零位置为第 $i$ 行，系数恰为 1。确实，$s_i s_j\le n_t$，增大任一因子就会超界，故对两个因子各作一次相邻差分仍保留这个 1。更大的行全零。
+
+在 $K$ 的两组行中，同一行号 $i$ 上这列的两个值组成
+\[
+ (\xi_i-\xi_j)\begin{pmatrix}1\\ \xi_i+\xi_j\end{pmatrix}.
+\]
+同一个 $i$ 至多对应两列。如有两列，其 $s_j$ 分别为 $\lfloor n/s_i\rfloor$ 和 $\lfloor n/(2s_i)\rfloor$，正且不同。于是两向量线性无关，在特征 2 中也成立。从最大行号开始消元得
+\[
+ \rk K\ge d+d_2-8r_0-2 .
+\]
+结合 $6s\ge12N+4\rk K$，再用 $d_2=d/\sqrt2+O(1)$ 和第 3 节乘法下界即得证。这个常数改进仍未给出超线性下界。
+
+
+
+\pg{30}{单套精确整数标签的长度障碍}
+\key{\emphc{命题。} 即使只考虑 $1\le x,y,t\le m$，若三个任意整数函数 $A,B,C$ 与某个阈值 $R$ 满足
+\[
+ xyt\le n\quad\Longleftrightarrow\quad A(x)+B(y)+C(t)\le R ,
+\]
+则三个标签各自的极差都至少为 $\Omega(m\ln n)$。无须预设单调性、近似对数或三条腿共用同一函数。}
+
+\hd{先在靠近 $m$ 的地方取得线性间隔}
+令 $x_0=\lceil 0.55m\rceil$，$x_1=\lfloor 0.75m\rfloor$。固定 $y=2$，令 $t$ 取 $[0.72m,0.89m]$ 内的整数。可行的 $x$ 恰好到 $u_t=\lfloor n/(2t)\rfloor$。充分大的 $m$ 下，$x_0\le u_t<x_1$。这些 $u_t$ 有 $\Omega(m)$ 个不同值。事实上连续函数 $n/(2t)$ 在这一段的总下降量为 $\Theta(m)$，相邻整数处的下降量小于 2。
+
+若 $x\le u_t<x'$，则在这同一个 $t$ 上，$A(x)$ 和 $A(x')$ 必须严格分开。把不同的 $u_t$ 依次排列，从 $x_0$ 出发，每跨过一个新的分界就使整数标签至少增加 1。于是
+\[
+ A(x_1)-A(x_0)\gg m .
+\]
+
+\hd{把同一个间隔反复搬到二倍区间}
+对 $2\le y\le m/20$ 取 $t=\lfloor n/(x_1 y)\rfloor$。此时 $1\le t\le m$，且 $x_1 y t\le n$。另一方面
+\[
+ 2 x_0 y t \ \ge\ n\frac{2x_0}{x_1}
+ \left(1-\frac{x_1 y}{n}\right)>n .
+\]
+所以 $(x_1,y,t)$ 要接受，$(x_0,2y,t)$ 要拒绝。相减得到
+\[
+ B(2y)-B(y)>A(x_1)-A(x_0)\gg m .
+\]
+沿 $y=2,4,8,\ldots$ 累加 $\Theta(\ln n)$ 次，得到 $B$ 的极差下界。其余两条腿由对称性得到。
+
+\hd{它能排除哪一种线性算法}
+若想只建一套整数网格，整段展开两个标签的多项式，把结果按第三套标签读出前缀，完全不作修正，那么长度已经超线性。此命题不要求算法一定把稀疏位置全部写出来，也不限制多层折回、混合表示或根本不用整数标签的电路。
+
+
+
+\pg{31}{输出顺序任意时的小空间下界}
+\key{沿用第 12 节的只读输入、只写输出和 $M$ 个工作寄存器，现允许任意固定顺序输出。存在常数 $c>0$，当 $1\le M\le c n^{1/5}/L$ 时，非标量乘法次数至少为
+\[
+ \Omega\!\left(n^{2/3}M^{-1/3}L^{-4/3}\right).
+\]
+本节不要求输出坐标相邻。空间范围比第 12 节窄。}
+
+\hd{素数下标控制跨行碰撞}
+取 $B=4M$，$T=\lceil A(nBL)^{1/3}\rceil$，$X=\lfloor n/(100T^2)\rfloor$。常数 $A$ 足够大，随后 $c$ 足够小。令 $\mathcal P$ 为 $[X,2X)$ 的素数，$P=|\mathcal P|\gg X/L$，用素数定理即可。参数范围保证 $X\gg n^{1/5}$、$2X,2T\le m$ 且 $T\gg B$。取任意 $B$ 个不同的 $t\in[T,2T)$，考察 $q_{t,x}=\lfloor n/(tx)\rfloor$，$x\in\mathcal P$。
+
+同行严格单调，因为 $n/(8X^2T)>1$。同列严格单调，因为 $n/(8XT^2)>1$。若两处仍碰撞，则 $t\ne t'$、$x\ne x'$，且
+\[
+ \left|\frac{x}{x'}-\frac{t'}t\right|
+ \le\frac{16T^2X^2}{nTX}\ll\frac1T .
+\]
+对固定 $t,t'$，各有序素数对给出不同的既约分数，间隔至少 $1/(4X^2)$。故所有碰撞对数至多 $O(B^2(1+X^2/T))$。除以 $BP$，比例至多为常数倍的
+\[
+ BL/X+BLX/T\ll A^2(BL)^{5/3}/n^{1/3}+A^{-3}.
+\]
+按先取 $A$ 再取 $c$ 的顺序，可使碰撞对数不超过 $BP/4$。因此至少有 $3BP/4$ 个不同的商。
+
+\hd{对任意输出时间段消元}
+依实际写出次序，每 $B$ 个选定范围内的结果组成一个时段，其间可夹有其他输出。沿 $G$ 方向的展平在投影前秩至少为 $3BP/4$，因为不同的商对应不交指示列。消去先前 $M$ 个寄存器只需在 $B$ 维输出空间去掉至多 $M$ 维，展平秩至多损失 $MP$。故每段至少要 $BP/4$ 次新乘法。合计 $\gg TP\gg n/(TL)$，得到上式。
+
+\small 本节用到的二倍区间素数下界也可换用经典 Chebyshev 型估计。这里暂不能把空间范围扩大到 $m/L^{3/2}$，因而第 12 节那个半对数结论仍保留顺序条件。
+
+
+
+\pg{32}{多套对数网格能否消掉边界修正}
+\key{\emphc{多网格定理。} 记 $L=\ln n,\ \ell=\ln L$。允许 $1\le k\le L/\ell$ 套网格，分辨率 $s_j\ge1$，$R=\sum_j s_j\le n^{0.51}$。令
+\[
+ H=c_0 n/\max(R,n^{0.49})
+\]
+且 $c_0>0$ 是充分小的绝对常数。下面定义的任何主项在 $|xyt-n|<H$ 中至少有 $\Omega(HL^2)$ 个三元组的系数错误，并且涉及至少 $\Omega(HL)$ 个不同的 $(xyt,t)$。常数与网格选择无关。}
+
+\hd{主项可以看到什么信息}
+固定 $t$，对每个 $j$ 任取实数偏移 $\alpha_j,\beta_j$。用向上或向下取整得到
+\[
+ a_j(x)=\lfloor s_j\ln x+\alpha_j\rfloor,\qquad
+ b_j(y)=\lfloor s_j\ln y+\beta_j\rfloor .
+\]
+这里用下取整写公式，改成上取整也可以。允许主项给 $f_x g_y$ 的系数是下列全部信息的\emphc{任意函数}
+\[
+ t,\qquad
+ \big(a_j(x)+b_j(y),\,a_j(x)\bmod 16,\,b_j(y)\bmod16\big)_{j=1}^k .
+\]
+偏移、取整方向及读出规则甚至都可以随 $t$ 改变。也可把 16 换成任意固定正整数。计算联合规则所需的代价暂时全部免费。目标系数是 $[xyt\le n]$，只用到 $x,y,t\le m$。
+
+\hd{不能用两侧候选总数代替误判数}
+证明会在每个固定 $t$ 上，构造落在真边界两侧、却具有相同全部信息的两组样本。用到如下范围
+\[
+ n^{0.175}\le t\le n^{0.177},\qquad
+ [X,2X)\subset[n^{0.338},n^{0.342}],\qquad
+ Y=n/t,\quad \delta=H/(4Xt).
+\]
+有 $n^{0.481}\le Y/X\le n^{0.487}$，且
+$n^{-0.029}\ll\delta\ll n^{-0.003}$。当 $\{Y/x\}\in(0,\delta)$ 时取 $y=\lfloor Y/x\rfloor$，当 $\{Y/x\}\in(1-\delta,1)$ 时取 $y=\lceil Y/x\rceil$。这两种样本分别满足 $n-H/2<xyt<n$ 和 $n<xyt<n+H/2$，都在指定输入范围内。
+
+\small 本节的 $s_j$ 是网格参数，不沿用第 1 节端点的记号。错误既可以是漏算，也可以是多算，或系数取成其他域元素。
+
+
+
+\pg{33}{切开每套网格的两种取整边界}
+\hd{两侧共用同一组连续权重}
+写 $u_j=s_j\ln x+\alpha_j$，$v_j=s_j\ln Y+\alpha_j+\beta_j$。在周长 16 的圆上沿整数以及 $v_j$ 减去整数的位置切开，得到至多 32 条弧。精确的第二个取整对象与 $v_j-u_j$ 相差
+\[
+ s_j|\ln(xyt/n)|\le 2s_j H/n .
+\]
+令 $\nu_j=4s_j H/n+L^{-2}$。在每条弧 $I$ 中放一个权函数 $w_{j,I}$，离边界不超过 $\nu_j$ 时为 0，至少 $2\nu_j$ 时为 1，中间线性过渡，弧外为零。过短的弧按到最近端点的距离执行同一规则。
+
+正权重保证两个取整都不会触及切口。$u_j$ 换成 $u_j+16h$ 时，第一个整数标签增加 $16h$，第二个减少 $16h$。因此同一条弧内，只要权重为正，无论选中边界哪一侧，和、两个余数都一样。上取整与下取整的固定差值也不影响此结论。
+
+对每一组弧 $\sigma=(I_1,\ldots,I_k)$ 定义
+\[
+ W_\sigma(x)=\prod_{j=1}^k w_{j,I_j}(u_j),\qquad
+ c_\sigma=\frac1X\int_X^{2X} W_\sigma(x)\,dx .
+\]
+有 $0\le\sum_\sigma W_\sigma(x)\le1$。连续测度下，某个 $u_j$ 接近切口到 $2\nu_j$ 的区间总长为 $O(X\nu_j)$。因为变量 $\ln x$ 的范围长 $\ln 2$，切口数为 $O(1+s_j)$，每个切口对应的长度至多为 $O(X\nu_j/s_j)$。由 $s_j\ge1$，
+\[
+ \sum_\sigma c_\sigma\ \ge\ 1-O\Big(\sum_j\nu_j\Big)
+ \ \ge\ 1-O(c_0+k/L^2)\ \ge\ \tfrac12 .\tag{25}
+\]
+
+\hd{频率预算}
+周长 16 上每个 $w_{j,I}$ 的 Fourier 系数对 $h\ne0$ 满足
+\[
+ |\widehat w_{j,I}(h)|\ll\min(1/|h|,\,L^2/h^2).
+\]
+一次分部积分用函数的有界变差，两次用其斜率的总变差 $O(1/\nu_j)$。绝对值和为 $O(\ell)$。将所有权函数相乘，连同所有弧的选择，系数绝对值和至多 $(C\ell)^k=n^{o(1)}$。若任一 $|h|>n^{0.055}$，总尾和至多 $n^{-0.055+o(1)}$。余下各项除常数外均为 $e(\lambda\ln x)$，其中 $|\lambda|\le n^{0.055}R\le n^{0.565}$。
+
+
+
+\pg{34}{在每一种标签下同时数边界的两侧}
+令 $\Psi_-$ 是底边为 $(0,\delta)$、峰高为 1 的等腰三角形函数，周期延拓。令 $\Psi_+(z)=\Psi_-(-z)$。对 $1\le d'\le n^{0.003}$，我们证明
+\[
+ \sum_{\substack{X\le x<2X\\d'\mid x}}
+ W_\sigma(x)\Psi_\pm(Y/x)
+ =\frac{\delta X}{2d'}c_\sigma+E_{\sigma,d',\pm},\qquad
+ \sum_\sigma|E_{\sigma,d',\pm}|\ll\frac X{d'}n^{-0.045}.\tag{26}
+\]
+两组三角形的均值均为 $\delta/2$，其他 Fourier 系数为 $O(\min(\delta,1/(\delta h^2)))$。绝对值和为 $O(1)$。$|h|>n^{0.08}$ 的尾和为 $O(n^{-0.051})$。结合上页，截断的总影响小于 (26) 允许的误差。
+
+\hd{非零频率}
+令 $x=d' z$，$D=X/d'\ge n^{0.335}$。考察 $1\le |h|\le n^{0.08}$ 的相位
+\[
+ F(z)=hY/(d'z)+\lambda\ln(d'z),\qquad z\in[D,2D).
+\]
+令 $V=|h|Y/X+|\lambda|$，则 $n^{0.481}\le V\ll n^{0.567}$。写 $z=Du$，有 $D^2 F''(Du)=(2hY/X-\lambda u)/u^3$。与第 19 节相同，去掉分子绝对值小于 $Vn^{-0.05}$ 的部分，所丢整数数目为 $O(1+Dn^{-0.05})$。在其余二倍分层上，[V] 给出
+\[
+ \left|\sum_{D\le z<2D}e(F(z))\right|
+ \ll 1+Dn^{-0.05}+L(\sqrt V+D n^{0.025}/\sqrt V)
+ \ll D n^{-0.049}.
+\]
+这里 $\sqrt V/D\ll n^{0.2835-0.335}$，留有严格余量。
+
+\hd{零频率与积分}
+$h=0$ 时，将 $\sum_z e(\lambda\ln(d'z))$ 与对应积分比较。$|\lambda|\le n^{0.15}$ 时，总变差给出误差 $O(1+|\lambda|)$。更大时，[V] 给出和的上界 $O(\sqrt{|\lambda|}+D/\sqrt{|\lambda|})$，积分由原函数估计为 $O(D/|\lambda|)$。两种情况下差都为 $O(Dn^{-0.049})$。将积分换回 $x$，乘上三角形均值，并用上页的 $n^{o(1)}$ 系数总量，得到 (26)。
+
+\small 这个估计无需假设各套网格频率彼此独立。即使非零频率组合后 $\lambda$ 非常接近 0，上述比较也仍然成立。
+
+
+
+\pg{35}{怎样保证不同的修正行也足够多}
+\hd{先数错误三元组}
+在固定 $\sigma$ 的正权重范围，同一套读出规则给出相同系数。它不可能同时等于 0 和 1。因此某一侧的全部正权重点均有误，错误权重至少是两侧计数中较小的一个。对 (26) 取 $d'=1$，求较小值再对 $\sigma$ 求和，用 (25)，得至少 $\gg X\delta$ 个错误。因为每个 $x$ 的权重总和至多 1，权重下界可以转为个数下界。
+
+\hd{再筛掉带小素因子的 $x$}
+取一个充分小的固定 $\eta>0$，要求 $p\mid x\Rightarrow p>z_0=n^\eta$。下面给出只用 $d'\le n^{0.003}$ 的下筛。将 $p\le z_0$ 分入
+\[
+ \mathcal P_j=(z_0^{2^{-j-1}},z_0^{2^{-j}}],\qquad j\ge0 .
+\]
+空组忽略。由 [M]，每组素数倒数和至多为绝对常数 $C$。对 $a_j=\#\{p\in\mathcal P_j:p\mid x\}$，取 $r_j=2(A+j)$，$A$ 为足够大的固定整数，置
+\[
+ U_j=\sum_{i=0}^{r_j}(-1)^i\binom{a_j}{i},
+ \quad V_j=\binom{a_j}{r_j+1},\qquad
+ B(x)=\prod_jU_j-\sum_j V_j\prod_{i\ne j}U_i .
+\]
+容斥给出 $0\le U_j-[a_j=0]\le V_j$。对乘积逐项替换，得 $B(x)\le\prod_j[a_j=0]$。展开 $B(x)=\sum_{d'\mid x}\lambda_{d'}$ 时，每个无平方因子的 $d'$ 至多出现一次，系数绝对值至多 1，且
+\[
+ d'\le z_0^{\sum_j(r_j+1)/2^j}=n^{\eta(4A+6)}\le n^{0.003}.
+\]
+
+\hd{主项没有被下筛消掉}
+把各素数整除事件换成相互独立、概率 $1/p$ 的事件，则 $\EE B=\sum_{d'}\lambda_{d'}/d'$。有 $\EE U_j\ge\prod_{p\in\mathcal P_j}(1-1/p)\ge\e^{-2C}$，且 $\EE V_j\le C^{r_j+1}/(r_j+1)!$。先选 $A$ 使 $\sum_j\EE V_j/\EE U_j\le1/2$，再定 $\eta$。由不同组独立，
+\[
+ \sum_{d'}\lambda_{d'}/d'\ \ge\ \tfrac12\prod_{p\le z_0}(1-1/p)\gg 1/L .
+\]
+
+
+
+\pg{36}{多网格定理的结论和计费方式}
+\hd{从带权计数回到复杂度}
+用上页的下筛逐项乘 (26) 再加和。每个符号对应的全部误差绝对值总和为 $O(XLn^{-0.045})=o(X\delta/L)$。所以只保留无小素因子的 $x$ 时，对两侧取小再按 $\sigma$ 求和，仍得到 $\gg X\delta/L$ 个错误。
+
+在指定范围取 $\asymp L$ 个不相交的二倍区间，$X\delta=H/(4t)$。再对 $t$ 求和，调和和为 $\asymp L$。不筛时得到 $\gg H L^2$ 个错误，筛后得到 $\gg H L$ 个错误。固定 $v=xyt$ 和 $t$ 后，$x$ 只能由 $v$ 的大于 $n^\eta$ 的素因子组成。这些素因子按重数至多 $2/\eta$ 个，故 $x$ 最多有 $2^{2/\eta}$ 种选择，$y$ 随之确定。于是至少有 $\gg HL$ 个不同的 $(v,t)$，证毕。
+
+若修正按 $v$ 轴上直径小于 $n^{0.175}$ 的不交区间分开给出，每个区间每个 $t$ 至多命中一个选中 $v$。见证单项式 $f_xg_y$ 不会出现在另一选中行中，因为改变 $t$ 至少使 $v$ 改变 $xy\gg n^{0.823}$，远大于 $H+2n^{0.175}$。同一个 $t$ 则只能落在同一区间。与第 19 节相同，展平中得到一个可逆对角子矩阵。即使允许误判权值为任意域元素，修正行仍需 $\Omega(HL)$ 个独立二次方向。
+
+\hd{加上主计算的代价}
+若主计算为每个尺度分别调用长度 $\asymp s_j L$ 的完整通用形式多项式乘法器，每次按完整成本计，采用 [F] 则仍有
+\[
+ \begin{array}{ll}
+ \Omega(mL^{5/4}) &\text{按上述短区间分别给出修正，}\\
+ \Omega(mL^{7/4}) &\text{逐个错误三元组计费。}
+ \end{array}
+\]
+因为 $R<n^{0.49}$ 时，修正已经足够大。$R\ge n^{0.49}$ 时，$s_j\ge n^{0.48}$ 的尺度合占 $R-o(R)$，主项至少花 $\Omega(RL^{3/2})$。$R>n^{0.51}$ 时主项单独足够。中间区间同第 20 节取两项最大值。取 $k=1$ 可用第 21 节上界匹配对数指数。
+
+\key{多网格定理的误判数与独立行数不依赖 [F]。最后两条合成下界要求分别计费的通用子程序。若任意合并所有修正、改变标签形式，或只计算卷积的一部分，这些额外条件便可能不成立。}
+
+
+
+\pg{37}{允许任意混合修正位置后，还能约束什么}
+仍用多网格定理的记号。令 $\Delta$ 为目标减去主项的修正张量。只看 $x,t$ 在第 32 节的范围、$n^{0.48}\le y\le 2n^{0.487}$ 的长方体。第 32 节的所有见证都在其中。记 $E$ 为盒内 $\Delta$ 的非零元个数，$\Delta_t$ 为固定 $t$ 的矩阵。
+
+\hd{局部误差的每个二维切片都是匹配}
+三对坐标乘积的最小值至少为 $n^{0.513}$。因此在 $|xyt-n|<H$ 中固定任意两个坐标，第三个坐标至多有一种选择。若盒内全部错误都在这个带内，每个 $\Delta_t$ 的非零元分占不同的行和列，所以
+\[
+ \sum_t\rk\Delta_t=E\gg HL^2 .\tag{27}
+\]
+相同结论适用于宽度 $o(n^{0.513})$ 的带，且不要求全为漏算。另一方面，若在非负实数上 $\Delta\ge0$，非负秩一项的矩形支撑在盒内至多含一个非零元。所以这类修正的非负秩至少是 $\Omega(HL^2)$，允许所有位置共同参与计算。
+
+\hd{有带外误差时的替代界}
+即使有任意额外错误，仍有
+\[
+ E\sum_t\rk\Delta_t\ \gg\ H^2 L^4 .
+\]
+证明如下。固定 $t$，将带内的 $k_t$ 个命中点放在一个方阵的对角线上。若盒内本切片有 $E_t$ 个非零元，把有非零交叉项的两点连边，边数至多 $E_t-k_t$。选随机顺序，保留排在所有邻点前面的点。由 Cauchy 不等式，期望保留数为 $\sum_i1/(1+\deg i)\ge k_t^2/(2E_t)$。这些点给出非零对角子式。去掉空切片，对 $t$ 求和再用一次 Cauchy 不等式即得。
+
+\hd{带符号分解的含义}
+若 $\Delta=\sum_\nu u_\nu\otimes v_\nu\otimes w_\nu$，则 $\sum_t\rk\Delta_t\le\sum_\nu|\supp w_\nu|$。所以当 $E=O(HL^2)$ 时，任意这样的分解都要有 $\Omega(HL^2)$ 次输出关联。若每项至多影响 $B$ 个任意位置，至少需要 $\Omega(HL^2/B)$ 项，允许这些位置相距很远。
+
+\key{这是一条关于输出关联数的约束。前缀累加等线性计算能用少量门共享许多关联，因而不能把 (27) 直接当作一般电路门数下界。}
+
+
+
+\pg{38}{只做若干次求值乘法，能否避开长多项式}
+\key{取 $n^{0.49}\le S\le n^{0.51}$，$a(x)=\lceil S\ln x\rceil$。固定 $t=\lfloor n^{0.15}\rfloor$。若主项给 $f_xg_y$ 的权为 $b_{a(x)+a(y)}$，并在 $xyt\le n/2$ 和 $xyt\ge 2n$ 上正确，那么任意完整延拓的 Hankel 矩阵都满足
+\[
+ \rk (b_{i+j})_{0\le i,j\le a(m)}\ \gg\ S L .
+\]
+只对实际占用的位置要求正确，空桶处的 $b_k$ 可任取。}
+
+\hd{先证明一整段连续的次数确实出现}
+取任意整数 $k$ 使 $Q=\exp((k-1)/S)$ 落在 $[n^{0.89},n^{0.90}]$。令 $R=n^{0.44}$，$\delta=Q/(128Rn^{0.51})$。存在 $x\in[R,2R)$ 同时满足
+\[
+ 0<\{Q/x\}<\delta,\qquad \tfrac13<\{S\ln x\}<\tfrac23 .
+\]
+事实上把第 18 节的窄窗口函数用于 $Q/x$，另给 $S\ln x$ 乘上一个固定光滑非负窗口，支撑在 $(1/3,2/3)$ 内，积分为正。两组 Fourier 系数绝对值和有界，截断到 $|h|\le n^{0.10}$、$|j|\le n^{0.01}$ 后，用足够多次分部积分，尾和为 $o(\delta)$。对非零频率，相位为 $hQ/x+jS\ln x$。若 $h\ne0$，$|h|Q/R+|j|S$ 介于 $n^{0.45}$ 与 $O(n^{0.56})$ 之间，第 19 节估计为 $o(R\delta)$。若 $h=0,\ j\ne0$，直接用二阶导数估计。故计数至少为常数倍的 $R\delta$。
+
+取 $y=\lfloor Q/x\rfloor$，有 $x,y\le m$ 且
+$S\ln(xy)=k-1-\epsilon$，$0<\epsilon<1/16$。由 $S\ln x$ 的小数部分范围，两个上取整标签相加恰为 $k$。这里 $xyt\ge2n$，故上述整段 $\asymp SL$ 个连续的 $b_k$ 全为 0。
+
+\hd{构造可逆子矩阵}
+取 $x=y=\lfloor n^{0.40}\rfloor$，则 $xyt\le n/2$，故早在 $(0.80+o(1))SL$ 处已有一个非零 $b_k$。令 $q$ 为上述连续零段之前最后一个非零位置。取 $h=\lfloor 0.003SL\rfloor$，令两段连续的行列各长 $h$，起点之和为 $q-h+1$，且两起点相差至多 1。因 $a(m)\sim SL/2$，它们都在合法范围内。反对角线全为 $b_q$，下方全为零，证毕。
+
+
+
+\pg{39}{精确求值与取极限的差别}
+\hd{只求目标线性组合也要多少个求值点}
+考虑单套网格，主乘法只用以下形式的双线性积，再任意线性组合
+\[
+ \left(\sum_{x\le m} f_x\,z_\nu^{a(x)}\right)
+ \left(\sum_{y\le m} g_y\,z_\nu^{a(y)}\right),\qquad 1\le \nu\le r .
+\]
+点 $z_\nu$ 可任取，允许扩域，也不要求它们是单位根。即使从不写出原多项式乘积的全部系数，对上页的单个 $t$，若在远离边界的两侧都正确，就有 $r\gg SL$。因为
+\[
+ b_k=\sum_\nu c_\nu z_\nu^k,\qquad
+ (b_{i+j})_{ij}=\sum_\nu c_\nu
+ (z_\nu^i)_i (z_\nu^j)_j^\top .
+\]
+因此第 38 节直接适用。把重复点合并后，至少有 $\Omega(SL)$ 个不同的非零点。对第 38 节证出的连续次数，每个次数挑一个实际输入单项式，得到 Vandermonde 子矩阵。所以即便要求这些求值乘积作为中间值且允许共享，仍须生成 $\Omega(SL)$ 个独立二次方向。若同时要求按第 36 节的短段分别给出修正，而 $n^{0.49}\le S\le n^{0.51}$，那么两部分即使允许共享，也至少需要 $\Omega(mL)$ 个双线性积。取 $S=m$，第 23 节在无限域上的构造把这一模型的乘法对数指数做到 1。
+
+\hd{为什么这个证明没有否定第 8 节}
+一次求值的所有次数都由同一组数决定。若先在完整次数表中取有限的代数极限，每个高阶子式的恒等式仍会保留，因而上页的秩障碍依旧存在。第 8 节使用的过程却允许某些低次项带有负幂，先在原输入上单独扣除它们，再对总张量取极限。主项本身未必在每个次数位置有有限极限。
+
+\hd{还留下哪些可能}
+\begin{itemize}\setlength{\itemsep}{3pt}
+\item 可以让两个输入使用不同的线性形式，或者让求值前的变换混合原本不同的桶。此时单个乘积未必给出秩一的 Hankel 延拓。
+\item 可以在层间或不同整数 $v$ 之间直接累加贡献，不把短段修正行当作中间输出。第 36 节的行数下界随即不再适用。
+\item 可以在固定模数下使用附篇的带权整数折回，读出的位并非完整次数表的域线性组合。这种操作不受上面的求值点下界限制。
+\end{itemize}
+
+\key{完整 Hankel 矩阵是对一种计算格式的检验。实际占用的下标只有 $m$ 个，直接限制到这些行列后秩至多 $m$。从空桶补全的秩得出任何算法都需要 $SL$ 个乘法，会超出证明范围。}
+
+
+
+\pg{40}{一般电路的线性判据，只差一个固定窗口}
+\key{\emphc{等价定理。} 保留原来的三个端点集合 $D_n$。给两条任意块质量，输出下列张量的全部 $t$ 切片取值
+\[
+ B_{n,W}(x,y,t)=[\,n-W<xyt\le n\,].
+\]
+任意域上，原题有 $O(m)$ 门的形式算术电路，当且仅当 $W=\lceil m(\ln n)^3\rceil$ 的这一族固定窗口有 $O(m)$ 门电路。复数域上可取 $W=\lceil m(\ln n)^2\rceil$。若采用 [F]，任意固定 $\epsilon>0$ 都可以取 $W=\lceil m(\ln n)^{3/2+\epsilon}\rceil$。}
+
+\hd{原题推出窗口}
+用规模 $n$ 和 $n-W$ 的原题相减即可。后者端点集合发生变化，但只需把 $D_n$ 上每个 $x\le n-W$ 的质量送到它在新端点集合中的块右端点，其他置零，合并后做前缀和。对第二输入同样操作。读出端 $t$ 也作同样的换标。由第 1 节的整除恒等式，每一项的阈值判断都不变。所有这些线性处理只需 $O(m)$ 门。
+
+\hd{窗口推出原题}
+取 $S=3n/W$，用第 8 节的三个上取整标签，其和记为 $B$。主项 $[B\le0]$ 由长度 $O(S\ln n)$ 的普通多项式乘法和前缀和给出。三种宽度分别配合 [CK]、经典 FFT、[F]，复杂度均为 $O(m)$。例如最后一种的主成本是 $O(m(\ln n)^{-1/2-\epsilon}(\ln n)^{1/2+\epsilon/2})$。装桶、读出和原输入换基另付 $O(m)$ 门。
+
+由 $S\ln(xyt/n)\le B<S\ln(xyt/n)+3$，主项不多算。遗漏要求 $B\ge1$，故 $xyt>n\exp(-2/S)>n-W$。在整个窗口内有
+\[
+ -4 < S\ln(1-W/n)<S\ln(xyt/n)\le B<3
+\]
+对充分大的 $n$ 成立，左端直接由 $S\ln(1-W/n)=-3+o(1)$ 得到。因此只需知道三个标签各自模 8 的余数就能判定 $B>0$。按两条输入的余数分别掩码，调用同一个窗口电路至多 64 次，按 $t$ 的余数选择并求和即可。
+
+\small 这里不要求一般算法生成桶或误差表。固定窗口的意义在于，若找到跨整数联合处理的线性算法，就能直接返回整个原题。附篇 W24 还会在固定模数模型下进一步缩小三条腿。
+
+
+
+\pg{41}{线性判据中的窗口，几何规模有多大}
+取附篇 W14 的 $A=\lceil m/\lfloor\sqrt R\rfloor\rceil$，$R=\lceil\log_2(m+1)\rceil$，仍记 $L=\ln n$。考虑只在 $[1,A]^3$ 上定义的
+\[
+ B^\circ_{n,W}=[\,n-W<xyt\le n\,],\qquad
+ 3n/A\le W\le n/2.
+\]
+附篇 W24 选择的宽度在这个范围内。令 $Q$ 为归一化平面谱最大值或渐近秩，均有
+\[
+ A(1-O(1/L))\ \le\ Q(B^\circ_{n,W})
+ \ \le\ A\left(1+O\left(\frac{(\ln L)^2}{L}\right)\right).
+\]
+这里 [R] 只用于渐近秩的上界。特别地，这个量级是 $m/\sqrt{\ln m}$，小于原题的总表长。若希望用它来解决字模型中的线性判据，仍需补上单次计算及线性变换的开销。
+
+\hd{下界可以由一张三角子矩阵得到}
+令 $k=n/A^2\asymp L$。对每个整数
+\[
+ 2k\le x\le A(1-3/k)
+\]
+取 $t=\lceil n/(xA)\rceil$，$y=\lfloor n/(xt)\rfloor$。则 $1\le y\le A$，$1\le t\le A/2+1$。因 $xt\le n/A+x\le(n/A)(1+1/k)$，有
+\[
+ \frac n{x(x+1)t}\ge \frac{A}{(x+1)(1+1/k)}>1 .
+\]
+故 $y>n/((x+1)t)$，而 $0\le n-xyt<xt< W$。在 $x$ 方向展平，列 $(y,t)$ 的最后一个非零项恰在第 $x$ 行。选中列彼此不同，给出 $A-O(A/L)$ 个独立主元。两个因子放在同一点即可读出此秩。
+
+\hd{上界只需第 7 节的第一步}
+三个边际熵都至多为 $\lambda'=\ln A$。式 (11) 的右端仍为 $2\lambda'+O(\ln\lambda')$，因为 $\ln n=2\ln A+O(\ln\ln n)$。原样使用 (10)--(12)，得到 $U\le\lambda'+O((\ln\lambda')^2/\lambda')$。取指数即得上界，无需整除商对偶。
+
+\key{这把单次计算与取幂后的尺度差异定量化了。固定窗口的几何规模可压到 $A(1+o(1))$，现有证明仍不能把这项估计转成一次只用 $O(A\sqrt{\ln m})$ 字操作的程序。}
+
+
+
+\pg{42}{窗口里必须合并多少中间结果}
+在第 41 节的 $[1,A]^3$ 内取 $n^{0.49}\le W\le n^{0.51}$。这里不用标签，不考虑任何取整算法，只要求真正的窗口
+\[
+ n-W<xyt\le n.
+\]
+固定 $v=xyt$，再固定输出 $t$，留下的系数行是
+\[
+ Q_{v,t}=\sum_{\substack{x,y\le A\\xy=v/t}} f_xg_y .
+\]
+所求答案只需要对同一 $t$ 把这些行加起来。
+
+\hd{窗口本身的计数}
+窗口中有 $\Theta(WL^2)$ 个三元组，并且至少有 $\Omega(WL)$ 个相互独立的非零 $Q_{v,t}$。上界直接由 [S] 估计 $\tau_3$。以下证明下界。
+
+固定 $n^{0.10}\le x\le n^{0.11}$ 以及 $[R,2R)\subseteq[n^{0.42},n^{0.44}]$。令 $Y=n/x,\ \delta=W/(4xR)$。沿用第 18--19 节不带对数相位的估计，满足 $0<\{Y/t\}<\delta$ 的 $t$ 至少有常数倍的 $R\delta$ 个。此时取 $y=\lfloor Y/t\rfloor$。因为 $y\le n^{0.48}$，三条腿都在 $[1,A]$ 内。按 $x$ 和全部不相交的完整二倍区间求和，得到 $\gg WL^2$ 个三元组。只取素数 $x$，由第 19 节的同一倒数和，得到 $\gg WL$ 个不同的 $(v,t)$。
+
+每行选一个这样的 $f_xg_y$。它若又出现于另一行，不同的 $t$ 会使 $v$ 相差至少 $xy\gg n^{0.56}$，超出窗口宽度。相同的 $t$ 又会强制 $v$ 相同。因此选中行含单位子矩阵。即使按直径小于 $n^{0.42}$ 的不交区间先对 $v$ 合并，同一个 $t$ 在同一段里也至多命中一个选中点，独立性仍成立。
+
+\hd{它给线性算法的具体要求}
+把上述所有局部行作为单独中间输出，形式算术电路至少新增 $\Omega(WL)$ 个二次方向。在固定模数机器上，若每行都要把自己的结果写到单独的至少一位中，即使每字装满，也至少要 $\Omega(W)$ 次写入。对附篇 W24 的 $W$，两者都超出线性预算。
+
+\key{这解释了为什么“每个 $v$ 的卷积都算得很快”仍有局限。可以直接累计、在多个 $v$ 之间共享，或者先作其他线性组合。本页的下界只适用于明列这些局部结果的算法。}
+
+
+
+\pg{43}{如何独立复核这些推导}
+\hd{先核对无需外部预印本的部分}
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item 第 2 节先把一般乘法门的二次部分提取出来。因子允许同时含两组变量。第 3 节则检查每个块只取一次、按块内是否存在某个整数计算根基幂。
+\item 第 26--29 节先在有理函数域上限制秩，再特化到全 1。五切片证明中的 $2N$ 是两组输入合起来的维数，外乘秩每个方向至多为 6。两条反对角线的主元数相加前要删掉固定点和两端的行列。
+\item 第 32--36 节不需要不同网格独立。检查 (26) 时先保留所有 $\lambda$ 可能为零的组合，再分别控制带 $Y/x$ 的相位和纯对数相位。
+\item 第 40 节只用一个宽度的窗口。采用经典乘法上界时选对应的较宽窗口。附篇 W14--W25 的字模型要求固定模数，全部查表和地址搬运都计费。
+\end{enumerate}
+
+\hd{程序检查到了哪里}
+\texttt{wedge.py} 在 $\mathbb F_{2^8}$ 和 $\mathbb F_{257}$ 上，从质量阈值的相邻差分直接构造外幂映射。对 117 个规模共 234 组做独立稀疏消元。$n=16384$ 时，两种特征下 $d=255,N=205$，第 29 节的 $K$ 实测秩为 335，整个映射的秩为 3912，给出 $s\ge652$。这些数是有限规模的下界，不是最佳电路大小。
+
+\texttt{window.py} 在两种标签规则下各比较 324 组，共核对 12\,616 个输出。它用直接求和实现窗口查询，又以两次完整块筛之差作独立核验。对 $m=10^3,\ldots,10^7$ 的五个十进制幂，另行检查第 41 节三角子矩阵的每一个选中主元。有限测试的宽度按不等式适用范围选取，不能用它推断渐近复杂度。
+
+\texttt{BlockSieve.lean} 在 Lean 4.36.0 的 Std 库中编译通过。它检查端点、时间展开的整数预算、相邻输出的商互异、混合进制进位、低位扣除、素数幂分配、窗口标签判别等离散引理。电路秩、解析数论、外部预印本及整套线性算法的复杂度尚未形式化。
+
+\key{随附代码、可重复计算的表和本文证明各有作用。有限验证有助于检查指标、转置及边界处理。一般规模的结论依赖数学推导，仍需独立复核。}
+
+
+
+\pg{44}{允许计费除法，下界仍成立}
+\hd{在一个形式上的一般点展开}
+现在允许有理函数电路，要求所有分母都不是恒等于零的多项式或有理函数，最终输出仍与题目给定的双线性多项式恒等。非标量乘法和分母含变量的除法各计一次，二元加减门按原规则计费。即使允许一个线性门直接输出 $\alpha u+\beta v$，下界仍成立。
+
+把原输入整体写成 $z$，引入一份独立的不定元 $z_0$。在扩域 $\field(z_0)$ 上，把输入替换为 $z_0+\eta z$，按 $\eta$ 展开到二次，第三次及更高次一律舍去。每个非零有理函数在 $z_0$ 的形式值非零，所以除法都合法。这一步只用幂级数的乘法，不需要在原域找到一个让全部中间门非零的常数点。
+
+\hd{每个除法至多新增一个乘积方向}
+对 $w=u/v$，记展开系数为 $u_i,v_i,w_i$，则
+\[
+ w_0=u_0/v_0,\qquad
+ w_1=(u_1-w_0v_1)/v_0,\qquad
+ w_2=(u_2-w_0v_2-w_1v_1)/v_0 .
+\]
+因此二次分量只需新增一次两个线性形式的积。分母为常数时无须新增。普通乘法有相同的上限。最终双线性输出在 $\eta^2$ 处的系数仍是原来的双线性映射。于是第 2 节引理 1 在扩域上直接适用。
+
+第 26 节的 $L$ 对商满足 $L(u/v)=L(u)-L(v)$，非零标量缩放不改变 $L$。故五切片的加减门下界也完全保留。二者相加，仍有
+\[
+ \#\{\text{加减、非标量乘和非常数分母除法}\}
+ \ \ge\ \frac{17+\sqrt2}{3}\,d-O(dL^{-\gamma}).
+\]
+
+\hd{对模型选择的意义}
+反方向，将上面的展开逐门建立为电路，若使用无限域，可在原域中选取避开所有分母零点的一般点。每个门的零次系数是可硬编码的标量，每个一次和二次部分用常数个无除法门。所以在无限域上的形式计算中，有除法与无除法两种模型是否能达到线性，答案相同。有限域的下界不需要这个反向换算。
+
+\key{整数向下取整、取模、依数据寻址均不属于这里的域除法。固定模数算法使用了这些指令，所以两类结果可以同时成立。}
+
+
+
+\pg{45}{任意位置复用时，一个能精确到常数的下界}
+\key{对原始前缀输出 $H_t$，限定每个秩一乘积的输出系数向量至多有 $B$ 个非零位置，允许位置任意，记最少乘积数为 $R_{\rm any}(B)$。再要求这 $B$ 个位置可以被一个长 $B$ 的连续区间覆盖，记为 $R_{\rm int}(B)$。对任意固定 $\delta>0$，在 $1\le B\le n^{1/8-\delta}$ 内一致地有
+\[
+ R_{\rm any}(B)\sim R_{\rm int}(B)
+ \sim \frac{16n^{3/4}}{3B} .
+\]
+这里分别对两个量断言同一渐近式，输入线性运算免费。}
+
+\hd{逐张切片的精确计数}
+固定 $t\in D_n$，写 $q=\lfloor n/t\rfloor$。矩阵 $[xy\le q]$ 在 $D_n$ 上的秩恰为 $d(q)=|D_q|$。因为 $D_q\subset D_n$，在这组行列上的反对角线给出下界。每一行的最后非零位置只有 $d(q)$ 种可能，给出上界。输入侧取前缀或差分不改变这张秩。
+
+所以任何未限制的秩一分解，其各个输出向量 $w_\nu$ 都满足
+\[
+ \sum_\nu |\supp w_\nu|
+ \ge\sum_{q\in D_n}d(q)
+ =\tfrac{16}{3} n^{3/4}+O(m) .\tag{28}
+\]
+最后的和在 $q\le m$ 上为 $\sum_{q\le m}(2\sqrt q+O(1))=\frac43m^{3/2}+O(m)$，其余可写成 $t\le m$ 给出的商，至多重复一个位置，和为 $2\sqrt n\sum_{t\le m}t^{-1/2}+O(m)=4n^{3/4}+O(m)$。于是得到所需下界。$B=1$ 时对各切片独立分解就取到 (28) 的精确值。
+
+\hd{什么叫一次乘积影响某个输出}
+这里看的是所有后继加法和缩放完成以后，在该输出里的净系数。即使乘积的直接扇出只有 1，也可能通过前缀和影响很多位置。若取一般混合乘法门的二次部分，每项至多产生两个秩一混合矩阵，所以 (28) 的门数版本要再除以 2。
+
+\small 例如不要求位置连续，仅要求每个乘积的净支撑至多 $O(n^{1/4}/\sqrt{\ln n})$，就已经有 $\Omega(\sqrt{n\ln n})$ 下界。该推论使用 (28)，无需落在上框的精确渐近范围内。
+
+
+
+\pg{46}{用每段最小的切片重建前缀}
+将所有 $t\in D_n$ 按升序每 $B$ 个组成一段。每段只独立算一次末端 $H_t$。因为 $d(q)$ 关于 $q$ 单调不减，末端的秩不超过本段平均值。事实上 $d(q)=2a-1$ 或 $2a$，$a=\lfloor\sqrt q\rfloor$，转折在 $q=a(a+1)$。若有不足 $B$ 个位置的尾段，额外支付 $O(m)$ 即可。把这些末端的乘积贡献送到各自整段，总代价至多
+\[
+ \frac1B\sum_{q\in D_n} d(q)+O(m).
+\]
+
+\hd{段内只需相邻差分}
+计算本段其余输出与下一项之差，从末端向前累加。所有差分都可以按第 24 节的方法构造。为避免一项跨越两段，在 $t\le U=\lceil(nB)^{1/3}\rceil$ 的部分就使用刚才选定的段界，每段单独取出自身所需的差分。对 $t>U$ 的部分仍逐项送到相应的差分。每个差分在累加后也只影响本段。
+
+这里需要的是双线性秩，因而可使用第 23 节的多项式乘积秩上界，或直接将普通算术乘法电路中所有二次部分提取出来，每个乘法最多给出两个秩一项。差分部分的代价为
+\[
+ O\!\left(n^{2/3} B^{-1/3}(\ln n)^{O(1)}\right).
+\]
+除以 $n^{3/4}/B$ 后的比值至多为 $n^{-1/12}B^{2/3}(\ln n)^{O(1)}$，在 $B\le n^{1/8-\delta}$ 时趋于零。再用 $R_{\rm any}\le R_{\rm int}$，得到上页的首项常数。
+
+\hd{更大支撑时的量级}
+在 $1\le B\le m$ 的整个范围内，第 13 节加上 (28) 还给出
+\[
+ R_{\rm int}(B)\gg n^{3/4}/B+n^{2/3}B^{-1/3}.
+\]
+上述两段式算法匹配这两个多项式幂次，至多差对数因子。对只要求任意 $B$ 个位置的情形，第二项不由第 13 节推出。
+
+\key{要在线性乘法预算中实现原题，每个秩一项平均必须影响 $\Omega(n^{1/4})$ 个原始前缀输出。这里说的是平均值。部分项支撑很大、其他项只参与少量输出的分解也可能满足它。}
+
+
+
+\pg{47}{允许任意输出复用时，半个对数从哪里来}
+\key{\emphc{带范数条件的下界。} 在实数或复数上，把原始两张前缀表到全部前缀输出的张量记为 $P$。对任意分解 $P=\sum_{\nu=1}^r u_\nu\otimes v_\nu\otimes w_\nu$ 有
+\[
+ \sum_{\nu=1}^r
+ \underbrace{\|u_\nu\|_2\|v_\nu\|_2\|w_\nu\|_2}_{b_\nu}
+ \ \ge\ \left(\frac{4\sqrt2}{\pi}+o(1)\right)\sqrt{n\ln n}.
+\]
+特别地，若 $r^{-1}\sum_\nu b_\nu\le C$，其中 $C$ 是与 $n$ 无关的常数，则 $r=\Omega_C(\sqrt{n\ln n})$。线性变换可以任意稠密，输出位置不受限制。}
+
+\hd{把各输出的矩阵核范数放在一起}
+记 $\|U\|_*$ 为矩阵奇异值之和。固定 $t$，输出的矩阵 $P_t$ 是 $u_\nu v_\nu^\top$ 按 $w_\nu(t)$ 的线性组合。由两次三角不等式，
+\[
+ \left(\sum_t\|P_t\|_*^2\right)^{1/2}
+ \le \left(\sum_t\left(\sum_\nu |w_\nu(t)|\,\|u_\nu\|_2\|v_\nu\|_2\right)^2\right)^{1/2}
+ \le \sum_\nu b_\nu .\tag{29}
+\]
+令 $q=\lfloor n/t\rfloor$，$h=d(q)$。该输出只使用 $D_q$ 上的前缀。把 $D_q$ 依次记为 $x_1,\ldots,x_h$，有
+\[
+ H_t=\sum_{i=1}^h (F(x_i)-F(x_{i-1}))G(x_{h+1-i}),\qquad F(x_0)=0.
+\]
+因此去掉零行列并反转一条轴后，矩阵就是对角线上为 1、相邻一条对角线上为 $-1$ 的一阶差分，记为 $D_h$。其核范数是 $4h/\pi+O(1)$，下一页给出推导。
+
+\hd{求和后得到平方根}
+$q$ 恰好取遍 $D_n$，故
+\[
+ \sum_t\|P_t\|_*^2
+ =\frac{64}{\pi^2}\sum_{q\in D_n}q + O\left(\sum_{q\in D_n}\sqrt q\right)
+ =\frac{32}{\pi^2}n\ln n+O(n).
+\]
+最后一步把小端点直接求和，大端点用 $\sum_{j\le m}\lfloor n/j\rfloor=n\ln m+O(n)$。代回 (29) 得证。
+
+
+\pg{48}{范数限制的边界和换基的影响}
+\hd{差分矩阵和前缀和矩阵的奇异值}
+取 $D_h$ 为下双对角形式。$D_h^\top D_h$ 主对角线是 $2,\ldots,2,1$，两条副对角线为 $-1$。设向量第 $j$ 项为 $\sin(j\theta)$，则内部行的特征值为 $2-2\cos\theta$，左端取第 0 项为零，右端要求 $\sin((h+1)\theta)=\sin(h\theta)$。取
+\[
+ \theta_k=\frac{(2k-1)\pi}{2h+1},\qquad 1\le k\le h
+\]
+即可得到 $h$ 个不同特征值。奇异值为 $2\sin(\theta_k/2)$。用等比级数对正弦求和，得到
+\[
+ \|D_h\|_*=\csc\left(\frac{\pi}{4h+2}\right)-1=\frac{4h}{\pi}+O(1).
+\]
+逆矩阵是下三角全 1 矩阵。由于 $2\sin(\theta_k/2)\asymp k/h$，其核范数为 $\Theta(h\ln(2h))$。
+
+\hd{归一化不能消掉这个条件}
+将同一项的三条腿分别乘上非零标量 $\alpha,\beta,(\alpha\beta)^{-1}$，不会改变 $b_\nu$。若实际分解用了 $O(m)$ 项，第 47 节无条件要求平均 $b_\nu=\Omega(\sqrt{\ln n})$。反过来，只知道普通电路有 $O(m)$ 个门，不能推出 $b_\nu$ 平均有界。即使每个门仅做加法，反复将一个量加给自己也能产生很大的系数。
+
+\hd{一个线性时间的对照}
+考虑 $Q_j=\sum_{i=1}^j f_i g_i$，$1\le j\le d$。这只用 $d$ 个乘法和 $d-1$ 个加法。第 $j$ 张切片是带 $j$ 个 1 的对角矩阵，核范数为 $j$。由 (29)，\emphc{任何}分解都满足 $\sum_\nu b_\nu\ge(\sum_{j=1}^d j^2)^{1/2}\asymp d^{3/2}$。因此即使允许重新选分解，线性项数也不能保证平均范数乘积有界。原电路连大常数都没有用到。
+
+\hd{还要固定输入坐标}
+对张量 $V$，记
+\[
+ \|V\|_{\pi}=\inf_{V=\sum_\nu u_\nu\otimes v_\nu\otimes w_\nu}
+ \sum_\nu\|u_\nu\|_2\|v_\nu\|_2\|w_\nu\|_2 ,
+\]
+即三个欧氏空间上的射影张量范数。对原前缀输入，第 47 节给出了它的下界。在块质量输入下，下一页证明
+\[
+ \|T\|_{\pi}=\Theta(\sqrt n\,(\ln n)^{5/2}).
+\]
+\key{这个量衡量所有秩一项的系数规模。即使它比表长多若干个对数，也只有再限制每项的平均规模，才能转成乘法次数下界。这里没有把范数条件加到原题上。}
+
+
+\pg{49}{块质量坐标下的射影范数可以定阶}
+\hd{下界来自一组互不重叠的三角矩阵}
+将 $T_{xyt}=[xyt\le n]$ 展平为行 $x$、列 $(y,t)$ 的矩阵。其核范数不超过 $\|T\|_{\pi}$，因为一个秩一项展平后的核范数恰为三条腿的范数乘积。
+
+取 $[n^{0.10},n^{0.20}]$ 内完整的二倍区间 $[X,2X)$。对其中每个整数 $j$，选出满足
+\[
+ n/(j+1)<yt\le n/j,\qquad n^{0.43}\le y\le n^{0.45}
+\]
+的全部列。$t\le n^{0.47}$，故下标合法。固定 $y$，可选 $t$ 的区间长度为 $n/(j(j+1)y)\gg n^{0.15}$。所以每组列数 $M_j\gg (n/X^2)L$，$L=\ln n$。各组互不重叠，取每组归一化的全 1 向量作列压缩，所得条目为 $\sqrt{M_j}[x\le j]$。
+
+按二倍区间同时对行和列分块。给每块独立取随机符号，对相应行列同时乘该符号，再取平均，即保留全部对角块。核范数不增加。把每块的列缩到相同权重 $c\sqrt{nL}/X$，其中 $c>0$ 足够小，这也是收缩。由上页三角矩阵的估计，每块贡献 $\gg\sqrt{nL}\ln X$。共 $\Theta(L)$ 块，得到所需下界。
+
+\hd{上界来自有限 Fourier 反演}
+取 $s=8n$，$a_x=\lceil s\ln x\rceil$，$B=\lfloor s\ln n\rfloor+3$，$N=4(B+1)$。若 $xyt\le n$，则 $a_x+a_y+a_t\le B$。若 $xyt>n$，用 $s\ln(1+1/n)\ge 8n/(n+1)>3$ 得相反结论。三个标签之和小于 $N$。
+
+令 $\zeta=\exp(2\pi\mathrm i/N)$，$v_j(x)=\exp(-a_x/(2s))\zeta^{j a_x}$。则
+\[
+ T=\sum_{j=0}^{N-1} c_j v_j^{\otimes3},\qquad
+ c_j=\frac1N\sum_{r=0}^{B}\exp(r/(2s))\zeta^{-jr}.
+\]
+由等比级数，$|c_j|\ll\sqrt n/(1+\min(j,N-j))$。对非零 $j$ 用分母绝对值 $\ge 2|\sin(\pi j/N)|$，$j=0$ 直接估计。因此 $\sum_j|c_j|\ll\sqrt n L$。又 $\|v_j\|_2^2\le\sum_{x\in D_n}1/x=O(L)$，得上界。取实部时每项拆成至多 8 个实秩一项，量级不变。
+
+
+\pg{50}{短区间窗口的奇异值总和也能定阶}
+\key{取第 41 节的 $A$，$L=\ln n,\ \ell=\ln L$。固定常数 $\eta>0,\ C>1/2+\eta$，在
+\[
+ m L^{1/2+\eta}\le W\le mL^C
+\]
+内，把 $B^\circ_{n,W}$ 以 $x$ 为行、$(y,t)$ 为列展平为实矩阵 $B$。则
+\[
+ \boxed{\|B\|_*=\Theta_{\eta,C}\big(m\sqrt L\,\ell^2\big).}\tag{30}
+\]
+由对称性三种展平相同。附篇 W24 的两种宽度均可选取相应的 $\eta,C$。}
+
+\hd{上界的第一段}
+$x\le n/(WL)$ 的行数至多 $n/(WL)$。由 [S] 或第 42 节的计数，整个窗口的非零元个数 $\ll WL^2$。由奇异值的 Cauchy 不等式，第一段的核范数不超过
+\[
+ \sqrt{\rk B_{\rm small}}\ \|B_{\rm small}\|_{\rm F}\ll m\sqrt L .
+\]
+其余行可以用 $O_C(\ell)$ 个二倍区间覆盖，因为 $AWL/n\ll L^{C+1/2}$。按行分开嵌回原矩阵，再用三角不等式。
+
+\hd{每个二倍区间的代价}
+固定一个 $X\le x<2X$ 的行块，取 $Y=n/X$。非零列满足 $yt\le Y$，故至多有 $O(YL)$ 列。每列的 1 占一个连续区间，长度至多 $1+4WX/n$，因为 $yt>(n-W)/(2X)\ge n/(4X)$。将每个这样的区间分为对齐的二进制区间，每种长度至多两个。具体可取包含在该区间内、再扩大一倍便超界的极大二进制段。
+
+对于长度 $h$，把分到这种长度的列片段单独看成一张矩阵。不同的行至多 $O(1+X/h)$ 种，非零元至多 $O(h Y L)$ 个。用上面的 Cauchy 不等式，核范数至多 $O(\sqrt{XYL})=O(m\sqrt L)$。总共只有 $O_C(\ell)$ 种长度。先按长度相加，再按行块相加，即得 (30) 的上界。
+
+\small 这一上界针对矩阵展平的核范数，没有声称三阶射影范数也满足同一上界。
+
+
+\pg{51}{在很短的乘积区间里找足够多列}
+\hd{选取行块}
+为证明 (30) 的下界，取互不重叠的 $[X,2X)$，其中 $2X\le A$，$X\ge (n/W)L^{\eta/2}$，$X$ 取 2 的幂。这样的区间至少有 $\gg_\eta\ell$ 个。记
+\[
+ Y=n/X,\qquad H=n/X^2,\qquad I_j=(n/(j+1),n/j]\quad (X\le j<2X).
+\]
+此时 $Y=n^{1/2+o(1)}$，$L\ll H\le L^{O_C(1)}$。要找的是乘积 $q=yt$ 落在 $I_j$ 内的列。区间很短，下面只要求正比例的 $j$ 有足够多列。
+
+令 $\mathcal D$ 为 $[n^{0.05},n^{0.10}]$ 中的整数，
+$r(q)=\sum_{y\in\mathcal D,\ y\mid q}1$，$N_j=\sum_{q\in I_j}r(q)$。所有列都合法，因为 $t=q/y\le n^{0.45+o(1)}<A$。各 $I_j$ 合并恰为 $(Y/2,Y]$。枚举 $y$ 的倍数即得
+\[
+ \sum_{X\le j<2X}N_j
+ =\frac Y2\sum_{y\in\mathcal D}\frac1y+O(n^{0.10})\asymp YL .
+\]
+
+\hd{二阶矩只用两条同余式}
+同一区间内的两个乘积相差至多 $H$。对 $a,b\in\mathcal D$ 记 $g=\gcd(a,b)$。同余式 $a\mid q,\ b\mid q+h$ 只有在 $g\mid h$ 时有解。此时解占模 $ab/g$ 的一个剩余类。故
+\[
+ \sum_j N_j^2
+ \ll \sum_{a,b\in\mathcal D}
+ \left(1+\frac H g\right)\left(1+\frac{Yg}{ab}\right)
+ \ll H n^{0.20}+YL^3+YHL^2\ll YHL^2 .
+\]
+其中 $\sum g/(ab)\ll L^3$ 可把 $a,b$ 写成 $gu,gv$ 后舍去互素条件，由三次调和和得出。最后一步用到 $H\gg L$。
+
+由于 $Y=XH$，先去掉 $N_j<cHL$ 的行号，足够小的 $c$ 使留下的列数仍为 $\gg YL$。再用 Cauchy 不等式，留下的行号数至少为 $(c'YL)^2/(C'YHL^2)\gg X$。称这些行号为好行。
+
+
+\pg{52}{把好行排成互不干扰的三角矩阵}
+对上一页的每个 $X$，按长度
+\[
+ b=\lfloor WX/(4n)\rfloor
+\]
+分割 $[X,2X)$，允许末段较短。这里 $b\gg L^{\eta/2}$ 且 $b=o(X)$。若 $j$ 是好行，$q=yt\in I_j$，而 $x$ 与 $j$ 在同一小段，则
+\[
+ B_{x,(y,t)}=[x\le j].
+\]
+事实上 $x>j$ 时 $xq>n$。对 $x\le j$，
+\[
+ 0\le n-xq<\frac{n(j+1-x)}{j+1}\le nb/X\le W/4 .
+\]
+这一步利用窗口宽度，保证同一小段内三角形的下边界不会又被截掉。
+
+\hd{压缩列，再保留对角块}
+只保留好行，并将每个好行 $j$ 对应的 $N_j$ 列按归一化的全 1 向量合并。所有行块里用到的列组都互不相交，因为 $j=\lfloor n/(yt)\rfloor$ 唯一。像第 49 节一样给每个小段的行与列同时乘独立随机符号，取平均。段间的项全部消失，段内留下上三角全 1 矩阵，各列带权 $\sqrt{N_j}$。用对角收缩把这些权改成 $\sqrt{cHL}$。所有操作都不会提高核范数。
+
+若小段中好行数量为 $a_i$，本行块的核范数贡献至少为
+\[
+ c_1\sqrt{HL}\sum_i a_i\ln(1+a_i)
+ \gg\sqrt{HL}\,X\ln(1+b)\gg_{\eta}m\sqrt L\,\ell .
+\]
+第一步用第 48 节逆差分的奇异值。第二步由 $\sum_i a_i\gg X$、段数 $O(X/b)$ 及函数 $x\ln(1+x)$ 的凸性给出。各行块和对应列的压缩是同时进行的，可以把 $\gg_\eta\ell$ 个块直接相加。至此 (30) 得证。
+
+\key{若在实数或复数上直接用秩一乘积做这个窗口，且只用 $O(m)$ 项，那么三条腿范数乘积的平均值至少是 $\Omega(\sqrt L\,\ell^2)$。这给出了检验一类线性方案的必要条件。字运算的整除、查表和压位没有这样的范数约束，故没有从 (30) 推出一般字运算下界。}
+
+
+\pg{refs}{文献、核验与结论边界}
+\small
+下列链接直达正文或作者提供的文件页。预印本结果在文中按原模型调用，本次未独立复核这些长篇外部证明。第 1--4、26--29 节的一般下界不依赖 2026 年的张量几何或 Fourier 预印本。
+
+\hd{题面与既有工作}
+\textbf{[OI]} \href{https://oi-wiki.org/math/number-theory/hyperbola/}{OI Wiki，狄利克雷双曲线法与杜教筛}，参看“块筛及其卷积”和“快速块筛卷积”。正文和代码的右侧阈值都按向下取整理解。
+
+\textbf{[ZK]} 周康阳，\href{https://github.com/enkerewpo/OI-Public-Library/blob/master/IOI%E4%B8%AD%E5%9B%BD%E5%9B%BD%E5%AE%B6%E5%80%99%E9%80%89%E9%98%9F%E8%AE%BA%E6%96%87/%E5%9B%BD%E5%AE%B6%E9%9B%86%E8%AE%AD%E9%98%9F2024%E8%AE%BA%E6%96%87%E9%9B%86.pdf}{关于积性函数求和问题的一些进展}，IOI 2024 中国国家集训队论文集，印刷页 1--10。重点为第 2 节和第 4.3 节，后者在印刷页 8--9，合订 PDF 页 16--17。
+
+\textbf{[C]} J. C. Lagarias \& D. Montague, \href{https://arxiv.org/abs/1511.08154}{Notes on Cardinal's Matrices}, §§2.2--2.3, Theorems 2.4, 2.7. 商代数及其与 Dirichlet 卷积的关系。
+
+\textbf{[B]} M. Bläser, \href{https://doi.org/10.1007/3-540-48224-5_7}{Improvements of the Alder--Strassen Bound: Algebras with Nonzero Radical}, ICALP 2001，定理 1。另参见 J. Zuiddam, \href{https://arxiv.org/abs/1504.05597}{A note on the gap between rank and border rank}，定理 4 为张量秩版本。
+
+\hd{几何与复杂度的外部输入}
+\textbf{[G]} OpenAI, \href{https://github.com/openai/math/tree/main/preprints/Arithmetic-tensor-geometry-December-11-2026}{Arithmetic tensor geometry}，定理 1.1 的平面泛函性质与定理 2.1 的双误差秩下界。
+
+\textbf{[AG]} OpenAI, \href{https://github.com/openai/math/tree/main/preprints/Simultaneous-adelic-comparison-and-arithmetic-tensor-geometry-December-14-2026}{Simultaneous adelic comparison and arithmetic tensor geometry}，第一节的同时比较定理。
+
+\textbf{[R]} J. Alman, A. Conner, M. Michałek \& V. Vassilevska Williams, \href{https://hexagonmath.org/2612.05793v1}{The sharp universal exponent for asymptotic tensor rank}，2026-12-22 版，定理 1.2。只用于将平面价格上界推广到全部渐近秩。
+
+\textbf{[F]} OpenAI, \href{https://github.com/openai/math/tree/main/preprints/The-logarithmic-exponent-of-finite-Fourier-transforms-November-24-2026}{The logarithmic exponent of finite Fourier transforms}，定理 1.2 的鲁棒下界、时间展开及文末独立形式卷积推论。所引上界允许任意固定的正指数损失。
+
+\textbf{[I]} OpenAI, \href{https://github.com/openai/math/tree/main/preprints/The-logarithmic-exponent-of-integer-multiplication-on-tapes-November-24-2026}{The logarithmic exponent of integer multiplication on tapes}，定理 1.1。只用于固定模数的字运算附篇及首页最后一行。
+
+\textbf{[CK]} D. G. Cantor \& E. Kaltofen, \href{https://users.cs.duke.edu/~elk27/bibliography/91/CaKa91.pdf}{On fast multiplication of polynomials over arbitrary algebras}, Acta Informatica 28 (1991), 693--701.
+
+\hd{计数和卷积}
+\textbf{[M]} \href{https://web.williams.edu/Mathematics/lg5/mertens.pdf}{A Quick Proof of Mertens' Theorem}。本文使用素数倒数和 $\ln\ln X+C+O(1/\ln X)$ 及其初等推论。
+
+\textbf{[V]} N. Elkies, \href{https://people.math.harvard.edu/~elkies/M259.02/vdc.pdf}{Exponential sums III: the van der Corput inequalities}，估计 II。
+
+\textbf{[S]} P. Shiu, \href{https://doi.org/10.1515/CRLL.1980.313.161}{A Brun--Titchmarsh theorem for multiplicative functions}。关于模 1 和一致常数，见 \href{https://tenenb.perso.math.cnrs.fr/PPP/ShortSums.pdf}{M. Nair \& G. Tenenbaum, Acta Math. 180 (1998)} 第 119 页。
+
+\textbf{[Z]} \href{https://rusunoi.github.io/books/National-Team-Thesis/2021.pdf#page=95}{李白天，信息学竞赛中的生成函数计算理论框架}，2021 集训队论文。另参见 \href{https://arxiv.org/abs/cs/0611101}{Björklund 等，Fourier meets Möbius} 中的分层子集卷积。
+
+
+\end{document}

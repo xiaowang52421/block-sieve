@@ -1,0 +1,94 @@
+--- window_sieve.py ---
+PASS periodic products and full/short window descriptors
+duplicate_probes 2534
+extra_powers 8423
+intervals 168
+matrix_entries 34694
+records 28828
+witness_hits 4479
+--- rare_window.py ---
+crossings 27085
+discarded_q 13595
+entries 23602
+full_packets 67579
+groups_0 5013
+groups_1 5013
+groups_2 437
+pruned 3243
+square_saved 193
+triples_0 10972
+triples_1 58
+triples_2 6
+triples_exception 5554
+unfiltered 20804
+windows 38
+--- packet_network.py ---
+biperiodic_entries 243
+capacity 2120
+checked_coefficients 27727
+crt_events 2400
+crt_positive 192
+downstream_edits 129434
+dp_crossing 1901
+dp_instances 21
+duplicates 7016
+forward_slots 48049
+large_repairs 204
+live_nodes 211030
+long_records 281
+partial_base_power 1498
+prime_power_transfers 1141
+removed 26002
+reverse_slots 48049
+whole_prime_axis 8669
+--- window_geometry.py ---
+columns 36998
+forced_pairs 579
+rank_cuts 5060
+shift_sums 8616
+window_tests 89
+m A T rows_observed nonempty total nuclear
+1023 341 64 171 169 1131 420.96
+8191 2731 128 1366 1354 13139 4031.004
+65535 16384 512 8193 8182 138733 32353.048
+262143 65536 1024 32769 32743 687412 143761.775
+1048575 262144 1024 131073 130975 2776477 578285.996
+--- one_side.py ---
+nonzero_terms 8347
+short_position 10455
+long_position 2110
+partner_access 8347
+outputs 8656
+tests 40
+tails 2500
+--- address_gap.py ---
+decoded 117600
+even_denominator 52770
+flagged_y 2223
+high_carry 6404
+kept 38766
+returned 1641
+scales 3
+skips 1641
+--- extension_checks.py ---
+CRT events (all, positive) (13310, 261)
+Mobius high terms, split matrices (1025, 25)
+assignments, initial/final conditional means (7776, '49/9', '0')
+joint conditional means (27, '62/135', '0')
+routing {'wrapped': 66, 'overfull': 130, 'collision': 902, 'subtractions': 7255, 'removed': 2360, 'successful': 2765}
+prefix records {'shared_prime': 1401, 'partial': 473, 'records': 5146, 'positive_child': 281}
+endpoint choices 823922
+critical interval endpoints scaled by 10^11 {'gamma_star': ('59061610914', '59061610915'), 'gamma_1': ('79800616279', '79800616280'), 'd_star': ('36012275037', '36012275038'), 'gamma_2': ('80331040679', '80331040680')}
+PASS
+--- order_checks.py ---
+{'candidates': 12816, 'tied': 3904, 'long': 930, 'triples': 5320, 'instances': 72, 'directions': 216}
+PASS
+--- balance_checks.py ---
+adaptive_multiscale 180
+dense 11
+node_children 97214
+nonempty_multiscale 169
+prime_band_pairs 35516
+ring_pairings 560
+weight_distributions 500
+All supplement checks passed.

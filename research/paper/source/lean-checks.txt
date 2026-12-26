@@ -1,0 +1,76 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+BlockSieve.quotient_dual Quot.sound, propext
+BlockSieve.quotient_threshold propext
+BlockSieve.three_radices_no_wrap Quot.sound, propext
+BlockSieve.correction_mask Classical.choice, Quot.sound, propext
+BlockSieve.weak_mask_ambiguity no axioms
+BlockSieve.tsum_add Quot.sound, propext
+BlockSieve.tsum_congr Quot.sound, propext
+BlockSieve.tsum_bound Quot.sound, propext
+BlockSieve.Tree.split_charge Quot.sound, propext
+BlockSieve.Tree.local_bound Quot.sound, propext
+BlockSieve.forestCharge_cons Quot.sound, propext
+BlockSieve.forest_bound Quot.sound, propext
+BlockSieve.multiscale Classical.choice, Quot.sound, propext
+BlockSieve.sqrt_mono Classical.choice, Quot.sound, propext
+BlockSieve.cut_mono Classical.choice, Quot.sound, propext
+BlockSieve.cut_zero Classical.choice, Quot.sound, propext
+BlockSieve.dyadic_locator Classical.choice, Quot.sound, propext
+BlockSieve.root_budget Classical.choice, Quot.sound, propext
+BlockSieve.integer_threshold Classical.choice, Quot.sound, propext
+BlockSieve.normal_step Quot.sound, propext
+BlockSieve.first_exit no axioms
+BlockSieve.restored_addition no axioms
+BlockSieve.correction_row Classical.choice, Quot.sound, propext
+BlockSieve.threshold_at_some_scale Classical.choice, Quot.sound, propext
+BlockSieve.OperatorAlgebra.rank_one_commutator no axioms
+BlockSieve.OperatorAlgebra.workspace_block Classical.choice, Quot.sound, propext
+BlockSieve.LocalRepair.power_mul propext
+BlockSieve.LocalRepair.linear_term Classical.choice, Quot.sound, propext
+BlockSieve.LocalRepair.principal_power Classical.choice, Quot.sound, propext
+BlockSieve.LocalRepair.unit_or_zero Classical.choice, Quot.sound, propext
+BlockSieve.Digits.wt_zero propext
+BlockSieve.Digits.wt_one propext
+BlockSieve.Digits.digit_add Classical.choice, Quot.sound, propext
+BlockSieve.Digits.no_carry_iff Classical.choice, Quot.sound, propext
+BlockSieve.Digits.value_add Classical.choice, Quot.sound, propext
+BlockSieve.Digits.full_sum_no_carry Classical.choice, Quot.sound, propext
+BlockSieve.Digits.complement Classical.choice, Quot.sound, propext
+BlockSieve.Digits.eval_power no axioms
+BlockSieve.Digits.eval_pos propext
+BlockSieve.Digits.eval_degree Quot.sound, propext
+BlockSieve.Digits.exact_mixed_product Classical.choice, Quot.sound, propext
+BlockSieve.DivisorCounts.fac_pos no axioms
+BlockSieve.DivisorCounts.harm_at_least Classical.choice, Quot.sound, propext
+BlockSieve.DivisorCounts.fifth_step Classical.choice, Quot.sound, propext
+BlockSieve.DivisorCounts.harmonic_fifth Classical.choice, Quot.sound, propext
+BlockSieve.DivisorCounts.common_pos no axioms
+BlockSieve.DivisorCounts.mass_cons propext
+BlockSieve.DivisorCounts.moment_cons propext
+BlockSieve.DivisorCounts.map_mass propext
+BlockSieve.DivisorCounts.axis_mass propext
+BlockSieve.DivisorCounts.axis_length propext
+BlockSieve.DivisorCounts.axis_valid Classical.choice, Quot.sound, propext
+BlockSieve.DivisorCounts.combine_length propext
+BlockSieve.DivisorCounts.combine_mass propext
+BlockSieve.DivisorCounts.combine_valid Classical.choice, Quot.sound, propext
+BlockSieve.DivisorCounts.box_valid Classical.choice, Quot.sound, propext
+BlockSieve.DivisorCounts.box_size propext
+BlockSieve.DivisorCounts.box_harmonic Classical.choice, Quot.sound, propext
+BlockSieve.DivisorCounts.fifth_young Classical.choice, Quot.sound, propext
+BlockSieve.DivisorCounts.young_row Classical.choice, Quot.sound, propext
+BlockSieve.DivisorCounts.young_sum Classical.choice, Quot.sound, propext
+BlockSieve.DivisorCounts.mass_mono Quot.sound, propext
+BlockSieve.DivisorCounts.mass_pos Quot.sound, propext
+BlockSieve.DivisorCounts.weighted_holder Classical.choice, Quot.sound, propext
+BlockSieve.DivisorCounts.moment_thirteen_fifths Classical.choice, Quot.sound, propext
+BlockSieve.DivisorCounts.large_tail Classical.choice, Quot.sound, propext
+BlockSieve.DivisorCounts.rising_step Classical.choice, Quot.sound, propext
+BlockSieve.DivisorCounts.choose_sixteen Classical.choice, Quot.sound, propext
+BlockSieve.DivisorCounts.rough_injective Quot.sound, propext
+BlockSieve.uniform_contraction Classical.choice, Quot.sound, propext
+BlockSieve.selected_shift Quot.sound, propext
+BlockSieve.rescaled_window Classical.choice, Quot.sound, propext
+theorems 72
+axioms Classical.choice, Quot.sound, propext
+PASS

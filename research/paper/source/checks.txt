@@ -1,0 +1,33 @@
+seed 20261226
+explicit shear certificates 30
+CRT Fourier phases and orthogonality 2450 70
+Newton and occupied workspace 16
+small polynomial products 18
+packed transposes 42
+label checks 2504
+mod-16 ambiguity under weak rounding (-11, 5)
+normal paths (pre, post, surviving) [376, 789, 147]
+exact threshold tests (multiscale, dense) (120, 1)
+coded forward/adjoint pairs 36
+elementary divisor checks 63112
+n=1225 b=169 outputs=69 splits=88 rejected_carries=2429 max_weight_segments=8
+n=1226 b=169 outputs=69 splits=127 rejected_carries=2430 max_weight_segments=8
+n=1260 b=169 outputs=70 splits=350 rejected_carries=2599 max_weight_segments=8
+n=1295 b=169 outputs=70 splits=482 rejected_carries=2588 max_weight_segments=8
+n=4900 b=169 outputs=139 splits=515 rejected_carries=8460 max_weight_segments=8
+n=4970 b=169 outputs=140 splits=916 rejected_carries=8669 max_weight_segments=8
+n=5040 b=169 outputs=140 splits=1152 rejected_carries=8782 max_weight_segments=8
+n=11025 b=676 outputs=209 splits=828 rejected_carries=16623 max_weight_segments=9
+n=11235 b=676 outputs=210 splits=1743 rejected_carries=17099 max_weight_segments=9
+original totals {'outputs': 1116, 'splits': 6201, 'rejected_carries': 69679, 'crt': 419}
+rescaled n=4900 m=70 S=35 W=1120 outputs=139
+rescaled n=5040 m=70 S=35 W=1152 outputs=140
+rescaled n=19600 m=140 S=35 W=4480 outputs=279
+rescaled n=19880 m=140 S=70 W=2272 outputs=280
+rescaled totals {'outputs': 838, 'splits': 15164, 'rejected_carries': 193116}
+dyadic exponent bounds 63
+local spectral repair coordinates 580
+matrix-root coordinates 720
+label rectangle entries 16384
+degenerate direction tests 1000
+PASS

@@ -1,0 +1,192 @@
+% !TEX program = xelatex
+\documentclass[11pt,a4paper]{article}
+\usepackage[left=26mm,right=26mm,top=25mm,bottom=24mm,headheight=15pt,headsep=8mm,footskip=12mm]{geometry}
+\usepackage{amsmath,amsthm,amssymb,mathtools,booktabs,array}
+\usepackage{fontspec,xeCJK,xcolor,fancyhdr}
+\usepackage[unicode,colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=ink,bookmarksnumbered=true]{hyperref}
+\definecolor{ink}{HTML}{19475E}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont{Consolas}
+\setCJKmainfont[BoldFont=SimHei,ItalicFont=KaiTi]{SimSun}
+\setCJKsansfont[BoldFont=SimHei]{SimHei}
+\setCJKmonofont{SimHei}
+\hypersetup{pdftitle={固定模数下块筛卷积的近线性字时间算法},pdfauthor={匿名研究稿},
+  pdfsubject={稀疏张量积变换与整除分块卷积}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small 固定模数下块筛卷积的近线性字时间算法}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\baselinestretch}{1.24}
+\setlength{\parindent}{2em}
+\setlength{\emergencystretch}{2em}
+\setlength{\abovedisplayskip}{6pt plus 2pt minus 2pt}
+\setlength{\belowdisplayskip}{6pt plus 2pt minus 2pt}
+\setlength{\abovedisplayshortskip}{3pt plus 2pt}
+\setlength{\belowdisplayshortskip}{3pt plus 2pt}
+\clubpenalty=7500 \widowpenalty=7500 \displaywidowpenalty=5000
+\raggedbottom
+\renewcommand{\refname}{参考文献}
+\renewcommand{\tablename}{表}
+\renewcommand{\proofname}{证明}
+\newtheoremstyle{cn}{7pt plus 2pt}{7pt plus 2pt}{\normalfont}{}{\bfseries}{}{0.65em}{}
+\theoremstyle{cn}
+\newtheorem{theorem}{定理}[section]
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{proposition}[theorem]{命题}
+\newtheorem{corollary}[theorem]{推论}
+\newtheorem{definition}[theorem]{定义}
+\renewcommand{\qedsymbol}{\(\square\)}
+\numberwithin{equation}{section}
+\DeclareMathOperator{\diag}{diag}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\floor}[1]{\left\lfloor #1\right\rfloor}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
+\newcommand{\tr}{\mathsf T}
+\newcommand{\setD}{\mathcal D_n}
+\newcommand{\setW}{\mathcal W}
+\newcommand{\biglO}{\ell^{O(1)}}
+\newcommand{\smallcost}{(HeL)^{O(1)}}
+\newcommand{\kw}[1]{\par\smallskip\noindent\textbf{#1}\quad}
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+  {\LARGE\bfseries 固定模数下块筛卷积的近线性字时间算法\par}
+  \vspace{4pt}
+  {\large A Near-Linear Word-RAM Algorithm for Block-Sieve Convolution\\
+    Modulo a Fixed Integer\par}
+  \vspace{7pt}
+  \small 研究稿第二版\quad\ifdefined\ShortEdition 正文版\else 附固定基数上界的核对\fi\qquad 2026 年 12 月 26 日
+\end{center}
+\vspace{3pt}
+\begingroup
+\small
+\noindent\textbf{摘\quad 要}\quad
+给定两个任意数论函数在所有商值 $\lfloor n/i\rfloor$ 处的前缀和，要求在同一组点上计算
+它们的 Dirichlet 卷积的前缀和。对固定模数 $b\ge2$ 和任意固定 $\eps>0$，
+本文给出一个确定性 $O_{b,\eps}(\sqrt n\,\log^\eps n)$ 字时间算法。
+字长为 $\Theta(\log n)$，计入所有预处理，结果在 $\mathbb Z/b\mathbb Z$ 中精确成立。
+关键是稀疏输入上张量积线性变换的一个上界。我们将穿过剪切层的路径按首次大偏差分离，
+再用多尺度分段与多项式求值在多组输入之间共享指定行计算。
+这一上界结合固定素数基数的 Fourier 变换电路，把逐层对数分桶的总开销降至上述量级。
+对取整造成的误差，利用约数向量分段、混合进制卷积和初等整除计数精确修正。
+通过平衡分桶与修正的费用，只用经典的逐轴剪切也能得到
+$O_b(\sqrt n\,\log^{1/4}n\,(1+\log\log n)^{O(1)})$ 字时间。
+\ifdefined\ShortEdition
+任意小正幂的结论另用固定基数 Fourier 预印本上界。
+\else
+附录复核 Fourier 预印本的有限局部环特例，并据此给出无需输入 $\eps$ 的单一算法，
+时间为 $\sqrt n\,(\log n)^{o(1)}$。
+\fi
+
+\smallskip
+\noindent\textbf{关键词}\quad 整除分块\quad Dirichlet 卷积\quad 稀疏张量积变换\quad 线性电路\quad 字并行
+\par
+\endgroup
+
+\section{问题与结论}\label{sec:intro}
+给定正整数 $n$，令
+\[
+ m=\floor{\sqrt n},\quad
+ \setD=\{\floor{n/i}:1\le i\le n\},\quad
+ H=\ceil{\log(m+1)},\quad \ell=1+\ceil{\log H}.
+\]
+全文 $\log$ 表示以 2 为底的对数，$\ln$ 表示自然对数。
+集合 $\setD$ 有 $2m+O(1)$ 个元素，含有 $1,\ldots,m$。
+输入为 $F(q)=\sum_{a\le q}f(a)$ 与 $G(q)=\sum_{a\le q}g(a)$ 在
+$q\in\setD$ 处的两张表。输出为
+\begin{equation}\label{eq:problem}
+ C_{f*g}(q)=\sum_{ij\le q}f(i)g(j),\qquad q\in\setD.
+\end{equation}
+这就是块筛卷积问题 \cite{wiki,zhou}。函数 $f,g$ 可以任意取值，无需积性假设，
+也无需在输入表之外查询点值。
+
+\kw{计算模型}
+模数 $b\ge2$ 是独立于 $n$ 的固定整数。每个输入、输出系数各占一字。
+使用确定性 word RAM，字长 $w=\Theta(\log(n+2))$，足以存放 $n$、模数及所需的内存地址。
+单字加减乘、整除与取余、比较、布尔运算、移位和随机存取计作常数时间。
+固定个字上的算术可由常数次单字运算实现。查表的建表时间、生成电路与地址的时间都计入。
+对有限个小规模情形可直接计算，下文只对充分大的 $n$ 估计。
+
+\begin{theorem}[主定理]\label{thm:main}
+采用文献 \cite{fft} 的固定素数基数 Fourier 变换上界，式 \eqref{eq:problem}
+在上述模型下对每个固定 $\eps>0$ 都有时间为
+\[
+                  O_{b,\eps}\bigl(m H^\eps\bigr)
+\]
+的确定性精确算法。
+\end{theorem}
+
+为区分本文的推导与外部输入，先给出带参数的结论。由中国剩余定理，
+只要处理 $R=\mathbb Z/p^\nu\mathbb Z$，其中 $p^\nu$ 遍历 $b$ 的素数幂分量。
+分拆和合并各表共需 $O_b(m)$ 时间。以下默认固定了其中一个 $R$。
+写
+\[
+ U=\begin{pmatrix}1&1\\0&1\end{pmatrix}.
+\]
+对 $1/2\le\alpha\le1$，用 $\mathcal U_R(\alpha)$ 表示下述性质。
+对每个 $j\ge0$，$U^{\otimes j}$ 可用 $O(2^j(1+j)^\alpha)$ 个
+$R$ 上的线性运算实现，门的连线和常数可在 $2^j(1+j)^{O(1)}$ 时间内生成。
+线性运算包括加、减和乘以指定常数，每个门的入度至多为二。
+所有隐常数均可依赖 $R,\alpha$。
+
+\begin{theorem}[从剪切变换到块筛卷积]\label{thm:transfer}
+假设 $b$ 的所有素数幂分量满足 $\mathcal U_R(\alpha)$。
+则式 \eqref{eq:problem} 在上述模型下可于
+\begin{equation}\label{eq:transfer}
+                    O_{b,\alpha}\bigl(m H^{\alpha-1/2}\biglO\bigr)
+\end{equation}
+字时间内精确计算。式中 $\biglO$ 的指数与 $n$ 无关。
+\end{theorem}
+
+逐轴计算直接给出 $\mathcal U_R(1)$。因而即便不调用文献 \cite{fft} 的快速电路上界，
+定理 \ref{thm:transfer} 也给出 $O_b(m\sqrt H\,\biglO)$ 字时间。
+第 \ref{sec:balance} 节保留这个等宽度构造，再调节分辨率，
+把上式中的 $H^{1/2}$ 改进到 $H^{1/4}$。
+第 \ref{sec:shear} 节将从该文的固定基数定理推出所有固定 $1/2<\alpha\le1$
+所需的剪切变换。取有理数 $1/2<\alpha<\min\{1,1/2+\eps\}$，
+再用 $\biglO=o(H^{\eps-(\alpha-1/2)})$，即得定理 \ref{thm:main}。
+
+\kw{已有工作与证明思路}
+商值表的卷积与 Cardinal 商代数有关 \cite{cardinal}。
+周康阳 \cite{zhou} 用对数分桶近似乘积约束，并修正边界上的遗漏，相关算法也见 \cite{wiki}。
+本文保留这一思路。文献 \cite{fft} 给出了 Fourier 变换的轴同步方法及扩环装入法。
+文献 \cite{thin} 附录中的共享扫描提示了在独立输入之间分摊指定行开销的可能。
+下文给出具体的多尺度计算，不调用该文的矩阵乘法定理。
+
+设一层数据只占用 $N$ 个地址中的至多 $N2^{-h}$ 个地址。
+对本文所需的一类张量积变换，第 \ref{sec:sparse} 节将把每个基环坐标的门数
+从 $H^\alpha\biglO$ 降至
+\[
+  \min\bigl\{H^\alpha,(H/(1+h))^{2\alpha}\bigr\}\biglO .
+\]
+在对数分桶中，$h$ 从接近 $H$ 逐渐降到零。上式逐层相加为
+$O(H^{\alpha+1/2}\biglO)$。每字并行 $\Theta_b(H)$ 个基环运算，
+便得到式 \eqref{eq:transfer} 的幂次。还需分别证明稀疏位置的生成、
+扩环算术、频率间的数据重排和边界修正均能在预算内完成。
+
+\kw{结论的边界}
+显式输出需要 $\Omega(m)$ 次写入。主定理排除了本模型下任何固定 $\delta>0$
+的 $\Omega(m H^\delta)$ 下界。它保留了依赖 $\eps$ 的常数，
+并未得到 $O(m)$ 上界。字并行是证明的一部分，此结论不能直接用作
+无打包的算术电路上界，也不适用于任意增长的模数。
+
+\input{reduction}
+\input{sparse}
+\input{fourier}
+\input{mainterm}
+\input{correction}
+\ifdefined\ShortEdition\else
+  \input{accounting}
+\fi
+\input{balance}
+\ifdefined\ShortEdition\else
+  \clearpage
+  \appendix
+  \input{kernelcheck}
+  \input{uniform}
+  \input{experiments}
+  \newpage
+\fi
+\input{references}
+\end{document}

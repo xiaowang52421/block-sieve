@@ -1,0 +1,63 @@
+\section{有限实例和局部形式核验}\label{app:checks}
+\subsection{精确的有限实例}
+随稿程序 \texttt{verify.py} 以固定伪随机种子生成输入，
+把谱计算、约数向量的读写以及最后的全部商值与独立的直接算法比较。
+整题测试在 $N=35=5\cdot7$ 上进行，分别使用
+$(\mathbb Z/169\mathbb Z)[T]/(\Phi_5)$
+和 $(\mathbb Z/4\mathbb Z)[T]/(T^{12}+T^6+T^4+T+1)$。
+两剩余域的乘法群阶均被 35 整除。
+对于模 676 的测试，对两个分量使用相同的原始输入，再按中国剩余定理合并。
+在 $S=m$ 的九组输入上共核对 1116 个输出，其中 419 个按模 676 计算。
+第二版另用 $S=m/2$ 或 $S=m/4$ 强制检验较宽窗口，
+在四组输入上核对 838 个输出，全部逐项相符。
+有限例子只检查改变分辨率后的恒等式，未要求小规模参数正好实现最优的渐近平衡。
+
+另以不同的扩环测试指定行扫描及其基环转置，
+并对式 \eqref{eq:matrix-certificate}、\eqref{eq:unit-or-zero} 与矩形分解逐项核对。
+多尺度测试以游程编码表示长分数序列，保留式 \eqref{eq:hit} 与
+\eqref{eq:kd} 的常数。为在小实例中触发非空异常集，部分代数测试另用较窄的阈值。
+整题测试直接执行小型 Fourier 变换，未实例化附录 \ref{app:kernel} 中的巨大有限程序。
+有限核验不能替代渐近复杂度证明。
+
+\subsection{局部形式核验}
+随稿的 \texttt{LocalChecks.lean} 只导入 Lean 标准库 \texttt{Std}。
+在 Lean 4.36.0 上检查了其中全部 72 条定理，计入辅助引理。
+逐条查询公理依赖，得到的并集仅为
+\texttt{propext}、\texttt{Classical.choice} 与 \texttt{Quot.sound}。
+表 \ref{tab:lean} 给出主要结论及其适用范围。
+
+\begin{table}[htbp]
+\centering\small
+\setlength{\belowcaptionskip}{5pt}
+\caption{局部证明在 \texttt{BlockSieve} 命名空间中的对应项}\label{tab:lean}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}p{0.42\linewidth}p{0.53\linewidth}@{}}
+\toprule
+定理名称末段 & 已检查的命题 \\
+\midrule
+\texttt{first\_exit} & 加法群及线性映射的式 \eqref{eq:split}。\\
+\texttt{threshold\_at\_some\_scale} & 等深二叉树组成的森林满足未截断情形的根长条件时，存在达到整数命中阈值的尺度。\\
+\texttt{rank\_one\_commutator} & 在给定乘积为零与逆关系时，非交换环中的交换子化简。\\
+\texttt{exact\_mixed\_product} & 对取值为正、次数为 1 的各个生成元及加性次数函数，证明式 \eqref{eq:carry}。\\
+\texttt{moment\_thirteen\_fifths} & 对任意进制列表的指数盒和至少占一半的子列表，证明清除分母后的分数矩不等式。\\
+\texttt{unit\_or\_zero} & 给定局部环分解、特征与剩余域幂映射的单射条件，推得式 \eqref{eq:unit-or-zero}。\\
+\texttt{uniform\_contraction} & 对附录 \ref{app:uniform} 的有限调用数，检查清除分母及有理指数后的收缩不等式。\\
+\texttt{selected\_shift} & 对整数移位验证 $2^{2jd}\le H<2^{2j(d+1)}$。\\
+\texttt{rescaled\_window} & 验证扩大窗口的 $8n\le WS\le9n$。\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+例如，令 $D$ 为指数盒大小，在第 \ref{sec:boundary} 节的应用中即 $\tau(v)$。
+每个指数向量 $(e_i)$ 的权为 $t=\prod_i(1+e_i)$。
+若子列表 $I$ 至少占一半，形式证明给出
+\[
+                    D^{13}\le \left(32\sum_{I} t^4\right)^5 .
+\]
+取 $I$ 为不超过 $m$ 的约数对应的指数向量，就得到式 \eqref{eq:moments}
+证明中所需的逐点估计。证明用整数形式的五次幂不等式和公共分母，
+不依赖实数库。
+
+上述检查的边界是单个代数或组合命题。将这些命题串接到算法的步骤、
+数论外部估计、完整的 Fourier 构造、门表生成和字时间分析没有整体形式化。

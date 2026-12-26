@@ -1,0 +1,6 @@
+* text=auto
+# Preserve the original bytes used by the research and experiment checksums.
+research/** -text
+archive/** -text
+integer/** -text
+*.pdf binary

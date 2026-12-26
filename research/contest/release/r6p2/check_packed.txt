@@ -1,0 +1,1 @@
+OK Karatsuba=39 local_comparisons=225 packed=225 ranked=225 DFS=4437

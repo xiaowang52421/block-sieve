@@ -1,0 +1,122 @@
+\section{平衡分桶和精确修正的开销}\label{sec:balance}
+
+第 \ref{sec:reduction} 至 \ref{sec:boundary} 节固定 $S=m$，
+对应窗口宽度 $W=\Theta(m)$。这个取值给出的定理 \ref{thm:transfer} 保持成立。
+若每个变换坐标的代价仍带有正的对数幂，可以减小 $S$，同时适当加宽修正窗口。
+本节给出这个取舍的统一估计。
+
+\begin{proposition}[可变分辨率]\label{prop:resolution}
+设 $\mathcal U_R(\alpha)$ 对固定模数 $b$ 的各个素数幂分量成立，
+$1/2\le\alpha\le1$。对任何给定的整数 $m H^{-1/4}\le S\le m$，
+仍以原来的 $m,H,\ell$ 计算，取 $W=\ceil{8n/S}$。
+则精确求出式 \eqref{eq:problem} 的字时间上界为
+\begin{equation}\label{eq:resolution}
+          O_{b,\alpha}\left(
+               m+\left(S H^{\alpha-1/2}+\frac nS\right)\biglO\right).
+\end{equation}
+其余隐含常数和 $\ell$ 的幂次不依赖于区间内的 $S$。
+\end{proposition}
+
+\begin{proof}
+先检查标签和稀疏变换。式 \eqref{eq:labels} 中把乘数和平移量都换成新的 $S$。
+因为 $S\le m$，引理 \ref{lem:labels} 的精度仍然足够。
+除以 $S$ 后，标签高位 $j$ 的范围和各坐标上每层至多 $2^{j+1}$ 个原始下标的结论不变。
+同一标签槽仍可接收不同下标的输入，装桶转置时也读回所有对应下标。
+
+仍用 $m$ 选择满足式 \eqref{eq:apr} 的素数，再以新的 $S$ 取最长前缀及 $r$。
+有 $32S\le erN\le33S$，并且
+\begin{align*}
+ H-\log N
+   &=(H-\log m)+\log(m/S)+\log(S/N) \\
+   &=O(1)+O(\ell)+\biglO=\biglO .
+\end{align*}
+其中 $\log(S/N)=\log(er)+O(1)$。
+$N(HeL)^{C'}=o(S)$ 与 $(HerL)^{C'}=m^{o(1)}$ 对每个固定 $C'$ 仍成立。
+于是 $h_j=0$ 的层数仍为 $\biglO$，分辨率降低只多出 $O(\ell)$ 的对数距离。
+式 \eqref{eq:sum} 的逐层门数上界改为 $O(SH^{\alpha+1/2}\biglO)$。
+主变换的打包方向、频率权重和空间换轴都未改变，换轴费用为 $O(S\ell)$。
+原始输入输出仍按 $O(m)$ 收费。
+因此主项字时间为 $O(m+S H^{\alpha-1/2}\biglO)$。
+
+再检查修正。仍有 $[B\le0]\le[v\le n]$，且遗漏只可能在 $(n-W,n]$。
+对充分大的 $n$，$W/n\le8/S+1/n\le9/S\le1/2$，所以
+\[
+       S\log(1-W/n)\ge -2SW/(n\ln2)\ge-18/\ln2>-26 .
+\]
+故式 \eqref{eq:residue} 的模 64 判定对扩大后的整个窗口仍然适用。
+应当用全局乘数 $S$ 和原阈值 $2HS$，不能对各小段重新定义标签。
+
+此时 $m\le W=O(mH^{1/4})$。对 $d\le m$，倍数计数给出
+\[
+       \frac m d+\frac W d+1\le \frac{3W}{d}.
+\]
+因此引理 \ref{lem:moments} 的论证逐字适用，得到
+$\sum_{v\in\mathcal V}\tau(v)=O(WH)$ 和
+$\sum_{v\in\mathcal V}\tau(v)^{13/5}=O(WH^{16})$。
+按 $\tau(v)>H^{30}$ 直接枚举的费用至多为 $O(W/H)=o(m)$。
+高幂例外个数至多为 $O(W2^{-80\ell}+n^{1/(80\ell)})$，
+仍可逐个处理。分段筛的时间为 $O(W\ell)$，
+预存约数前缀只需建到 $m$。在式 \eqref{eq:rough} 的证明中，
+$c\le m$ 的每个尾部约数对应至多 $O(W/c)$ 个 $v$，
+故跨界拆分也至多花 $O(W\biglO)$。
+各长度组的短乘法仍有 $\sum_A w_A A=O(WH\ell^2)$，
+短行另付 $\sum_A w_A=O(W)$，最后不足一批的整组补齐只多付 $H^{O(1)}$。
+于是修正共需 $O(W\biglO)$，三个外部区域的费用不增。
+合并即得式 \eqref{eq:resolution}。
+\end{proof}
+
+\begin{corollary}[平衡后的指数]\label{cor:balance}
+若 $\alpha$ 为固定有理数且满足命题 \ref{prop:resolution} 的假设，
+式 \eqref{eq:problem} 的字时间上界可取为
+\begin{equation}\label{eq:balance}
+                 O_{b,\alpha}\bigl(m H^{(\alpha-1/2)/2}\biglO\bigr).
+\end{equation}
+特别地，只用逐轴剪切、经典短乘法和式 \eqref{eq:apr} 的数论估计，
+就有
+\[
+             O_b\bigl(\sqrt n\,(\log n)^{1/4}
+                              (1+\log\log n)^{O(1)}\bigr)
+\]
+的确定性精确算法。这个特例无需调用文献 \cite{fft} 的快速电路上界，
+也无需文献 \cite{thin} 的窄矩阵乘法上界。
+\end{corollary}
+
+\begin{proof}
+设 $\beta=(\alpha-1/2)/2\in[0,1/4]$。
+取 $d=\floor{\beta\floor{\log H}}$，$D=2^d$，$S=\ceil{m/D}$。
+整数 $d$ 可用固定有理数的分子、分母和整数运算求出。
+因 $H^\beta/4\le D\le H^\beta$，可得
+\[
+ S H^{\alpha-1/2}=O(mH^\beta),\qquad n/S=O(mH^\beta).
+\]
+代入式 \eqref{eq:resolution} 即可。逐轴执行 $U^{\otimes j}$
+有 $O(2^j(1+j))$ 个门并能直接生成，故可无条件采用 $\alpha=1$ 的剪切上界。
+\end{proof}
+
+只要能在预算内算出 $\beta$ 的绝对误差至多 $1/\ell$ 的有理近似，
+也可将近似值截到 $[0,1/4]$ 后采用同一规则。
+这只会把移位数改变常数。上述论证无需假定机器能对任意实参数精确取幂。
+若 $\alpha=1/2$，则 $d=0$，重新得到 $S=m$。
+\ifdefined\ShortEdition\else
+附录 \ref{app:uniform} 中随输入变化的有理参数可以更直接地用一次整数除法求出移位数。
+\fi
+
+\kw{不同剪切上界的作用}
+下表只列出乘在 $m$ 上的 $H$ 幂次，另有共同的 $\biglO$ 因子。
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+剪切指数 $\alpha$ & $S=m$ 时 & 平衡后 & 所需剪切上界 \\
+\midrule
+$1$ & $1/2$ & $1/4$ & 逐轴计算 \\
+$3/4$ & $1/4$ & $1/8$ & 引理 \ref{lem:shear} \\
+$1/2+\eta$ & $\eta$ & $\eta/2$ & 引理 \ref{lem:shear}，固定有理数 $0<\eta<1/2$ \\
+$1/2$ & $0$ & $0$ & 假定端点成立 \\
+\bottomrule
+\end{tabular}
+\end{center}
+最后一行仅说明传递公式在端点的含义。
+即使剪切指数恰为 $1/2$，调和和及数据重排等费用仍可能包含 $\ell$ 的幂次，
+不能据此宣布严格线性。

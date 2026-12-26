@@ -1,0 +1,13 @@
+profile 100000000 A 3828 T 0 ntt 0 width 0 outer 308807 shared 69240 inner 0 bulk 0 residual 0 pruned 0 corrections 0
+profile 1000000000 A 4725 T 0 ntt 0 width 0 outer 1454328 shared 332300 inner 0 bulk 0 residual 0 pruned 0 corrections 0
+profile 10000000000 A 6069 T 0 ntt 0 width 0 outer 6817418 shared 1582316 inner 0 bulk 0 residual 0 pruned 0 corrections 0
+profile 99999999989 A 7188 T 0 ntt 0 width 0 outer 31857086 shared 7446744 inner 0 bulk 0 residual 0 pruned 0 corrections 0
+profile 100000000000 A 7188 T 0 ntt 0 width 0 outer 31857094 shared 7446744 inner 0 bulk 0 residual 0 pruned 0 corrections 0
+profile 458162758193 A 7986 T 0 ntt 0 width 0 outer 88161903 shared 20704436 inner 0 bulk 0 residual 0 pruned 0 corrections 0
+profile 594000000000 A 8400 T 8418 ntt 256 width 10175986 outer 104872822 shared 24654524 inner 37 bulk 37 residual 0 pruned 0 corrections 0
+profile 632814375291 A 8400 T 8968 ntt 8192 width 10118087 outer 109379233 shared 25740104 inner 26107 bulk 26107 residual 0 pruned 0 corrections 1122
+profile 799999999999 A 8400 T 11337 ntt 65536 width 7322363 outer 127368589 shared 30116384 inner 595994 bulk 595994 residual 0 pruned 0 corrections 18345
+profile 881301739369 A 8400 T 12490 ntt 65536 width 10669750 outer 135432938 shared 32140224 inner 1082943 bulk 1082943 residual 0 pruned 0 corrections 46766
+profile 999999999989 A 8400 T 14172 ntt 65536 width 15963029 outer 146565632 shared 34980004 inner 1979070 bulk 1958882 residual 7757 pruned 12431 corrections 120003
+profile 1000000000000 A 8400 T 14172 ntt 65536 width 15963029 outer 146565646 shared 34960260 inner 1979071 bulk 1958883 residual 7757 pruned 12431 corrections 119983
+OK data_sets=10337 calls=11219 outputs=26591169 max_N=1000000000000 ordinary=10326 geometry=497 sieve=198 folded=198 ranked_v=95 packed_v=10 aliases=0 skipped=109032 merged=397470312

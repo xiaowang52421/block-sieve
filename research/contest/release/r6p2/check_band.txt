@@ -1,0 +1,1 @@
+OK both paths tables=381 outputs_each=27013 all_products=608 odd_products=608 low_corrections=7 max_height=1 ranked_integers=17416 ranked_slices=247769 direct_triples=129863856

@@ -1,0 +1,157 @@
+\section{商值表、标签和计算原语}\label{sec:reduction}
+
+\subsection{对称三线性式}
+为便于指定输出方向，在表内相邻点作差。若 $x\in\setD$，令 $x^-$ 为它的前驱，
+首个点的前驱取 0，并令 $F(0)=G(0)=0$。置
+\[
+ f_x=F(x)-F(x^-),\qquad g_x=G(x)-G(x^-).
+\]
+这里的下标表示整段质量。对 $x\le m$ 它正好是原函数的点值。
+令 $\iota(t)=\floor{n/t}$。
+
+\begin{lemma}\label{lem:mass}
+映射 $\iota$ 在 $\setD$ 上是对合，且
+\[
+ C_{f*g}(\iota(t))=\sum_{x,y\in\setD} f_xg_y[\,xyt\le n\,],
+ \qquad t\in\setD .
+\]
+\end{lemma}
+
+\begin{proof}
+若 $t=\floor{n/i}$，则 $\iota(t)\ge i$，所以 $\iota(\iota(t))\le t$。
+反向不等式由 $\iota(t)t\le n$ 得到。对固定的 $j,t$，
+条件 $ij\le\iota(t)$ 等同于 $i\le\floor{n/(jt)}$，其右端点在
+$\setD\cup\{0\}$ 内。故把 $i$ 换成其所在区间的右端点不会改变真假。
+固定替换后的 $i$ 再对 $j$ 作相同替换，按区间合并即可。
+\end{proof}
+
+若 $x\le m$，写 $n=xy+r$，$y=\floor{n/x}\ge x$，则 $0\le r<x\le y$，
+故 $\iota(y)=x$。由此 $\setD=\{1,\ldots,m\}\cup\{\iota(x):1\le x\le m\}$，
+两部分最多在 $m$ 处相交。按升序列出这些点只需 $O(m)$ 时间。
+
+因此只须求三线性式
+\begin{equation}\label{eq:trilinear}
+ \mathcal T(f,g,z)=\sum_{x,y,t\in\setD} f_x g_y z_t[\,xyt\le n\,]
+\end{equation}
+关于形式变量 $z_t$ 的全部系数。三个下标中至多一个超过 $m$。
+第 \ref{sec:boundary} 节处理有一个下标超过 $m$ 的部分。
+以下先考察 $1\le x,y,t\le m$。
+
+\subsection{单边标签}
+取 $S=m$。为每个 $x,t\le m$ 计算整数
+\begin{align}
+ A(x)&=S\log x+\delta_x, &
+ C(t)&=2HS+S\log(t/n)+\delta'_t, &
+ 0\le\delta_x,\delta'_t\le 2. \label{eq:labels}
+\end{align}
+字母 $C(t)$ 仅表示第三个坐标的标签。定义
+\[
+  B(x,y,t)=A(x)+A(y)+C(t)-2HS,\qquad v=xyt .
+\]
+有 $S\log(v/n)\le B\le S\log(v/n)+6$。从而主项
+$[B\le0]$ 所计入的三元组全都满足 $v\le n$。若 $v\le n$ 而 $B>0$，则
+$v>n2^{-6/S}>n(1-8/S)$。置
+\begin{equation}\label{eq:window}
+ W=\ceil{8n/S},\qquad
+ \setW=\{v\in\mathbb N:n-W<v\le n\}.
+\end{equation}
+于是需要补回的恰为 $v\in\setW$ 且 $B>0$ 的三元组。
+当 $m$ 充分大时，$W/n\le 9/m\le1/2$，故由
+$\ln(1-u)\ge-2u$（$0\le u\le1/2$）得
+\begin{equation}\label{eq:residue}
+ v\in\setW\quad\Longrightarrow\quad
+   -26<B\le6,\qquad
+   [B>0]=[\,B\bmod64\in\{1,\ldots,6\}\,].
+\end{equation}
+右端取最小非负剩余。这使修正只需要常数种标签类。
+
+\begin{lemma}\label{lem:labels}
+式 \eqref{eq:labels} 的整数标签可以在一次 $o(m)$ 预处理之后逐个用 $O(1)$
+字时间生成。写任一标签为 $Sj+w$，$0\le w<S$，则 $0\le j\le H+2$。
+对三条坐标中的每一条，固定 $j$ 后原始下标的个数至多 $2^{j+1}$。
+\end{lemma}
+
+\begin{proof}
+对 $u\le n$ 先用分段查表求最高位，把 $u$ 精确写为 $2^k s$，$1\le s<2$。
+向下截取 $s$ 的前 $\floor{H/8}$ 个小数位，得到 $s_0$。
+对所有 $s_0$ 预存 $\log s_0,1/s_0$，另存 $1/\ln2$，绝对误差均不超过 $2^{-6H}$。
+例如，考虑级数
+\[
+ \ln x=2\sum_{a\ge0}\frac{1}{2a+1}
+           \left(\frac{x-1}{x+1}\right)^{2a+1}
+\]
+在 $1\le x\le2$ 上，括号中的比值至多为 $1/3$。用有理数求前 $O(H)$ 项再取整，
+每项表值的生成只需 $H^{O(1)}$ 位操作，预处理共需 $2^{H/8}H^{O(1)}$ 时间。
+
+对 $d=(s-s_0)/s_0$，利用 $\ln(1+d)$ 的前 48 项计算剩余部分。
+因 $0\le d<2^{-\floor{H/8}}$，截尾误差为 $O(2^{-49H/8})$。
+使用上面的近似常数仅引入 $O(2^{-6H})$ 误差。
+此处固定项数的有理数计算只需固定个字，误差乘以 $S$ 后仍小于 $1/4$，
+计算 $C(t)$ 所需的两个对数作差后亦然。在近似标签上加 $1/2$ 再向上取整，
+便满足式 \eqref{eq:labels}。
+
+最后，由 $m^2\le n<(m+1)^2\le2^{2H}$ 和 $2^{H-1}\le m$ 得标签范围。
+若 $A(x)<(j+1)S$，则 $x<2^{j+1}$，$y$ 同理。
+若 $C(t)<(j+1)S$，则 $t<n2^{j+1-2H}\le2^{j+1}$。
+\end{proof}
+
+\subsection{短多项式和线性电路}
+以下只需要经典的拟线性多项式乘法。为说明在局部环上的适用性与生成时间，
+给出一个较宽松的自足估计。这类算法更精细的界可见 \cite{ck}。
+
+\begin{lemma}[短多项式乘法]\label{lem:poly}
+令 $\lambda=2$（$p$ 为奇数）或 $\lambda=3$（$p=2$），使 $\lambda$ 在 $R$ 中可逆。
+两个长度不超过 $u$ 的多项式在 $R$ 上可用
+$O(u(1+\log u)^{C_0})$ 个门作双线性乘法，$C_0$ 为绝对常数。
+同阶估计适用于乘以指定多项式以及对固定首一多项式的带余除法，
+后者假设被除式的长度至多为除式次数的固定常数倍。门表与常数的生成时间是 $u^{O(1)}$。
+\end{lemma}
+
+\begin{proof}
+取不小于 $4\sqrt u$ 的最小 $\lambda$ 幂 $a$，令 $c=\varphi(a)$，
+$A=R[T]/(\Phi_a(T))$。有 $a/2\le c<a<12\sqrt u$。
+$\Phi_a(T)=\sum_{i=0}^{\lambda-1}T^{ia/\lambda}$，故在 $A$ 中 $T^a=1$。
+对 $0<j<a$，$1-T^j$ 是单位，因为模 $p$ 后 $T^j-1$ 与 $\Phi_a$ 互素，
+而模 $p$ 的逆可用有限几何级数提升。因此 $T$ 可以作长度 $a$ 的 Fourier 变换。
+按基数 $\lambda$ 递归，将下标按模 $\lambda$ 分组，
+每组先作长度 $a/\lambda$ 的变换，再用固定大小的 Fourier 矩阵合并。
+正、逆变换共需 $O(a\log a)$ 次加法及乘以 $T$ 的幂，逆变换另乘 $a^{-1}$。
+每次移位先把指数模 $a$，再用稀疏的 $\Phi_a$ 约减，
+费用为 $O(c)$ 个 $R$ 门。
+
+令 $c_0=\ceil{c/2}$，把输入的下标 $i+c_0 j$ 装为 $T^i X^j$，
+其中 $0\le i<c_0$。因 $2(c_0-1)<c$ 且 $2\floor{(u-1)/c_0}<a$，
+在 $A[X]/(X^a-1)$ 中相乘时实际输入单项式的指数和无需约减。
+沿 $X$ 作上述变换，每个频率处递归乘两个长度 $c$ 的多项式，
+用 $\Phi_a$ 约减后反变换，最后把相同原下标的项加起来。
+若 $M(u)$ 表示门数，则
+\[
+ M(u)\le a M(c)+O(u\log u),\qquad ac<144u .
+\]
+对充分大的 $u$ 有 $\log c\le(2/3)\log u$。
+取 $C_0$ 充分大，归纳即得乘法界，小规模直接乘。
+每个变换只有线性门，乘法门只在两个输入的线性形式之间出现。
+此递归也给出多项式时间的门表生成过程。
+
+若除式 $D$ 首一，反转后的 $D$ 的常数项为 1。
+反转被除式后乘以预先计算的逆级数，截取商的长度并反转即可得到商。
+减去商与 $D$ 的乘积便得余式。逆级数按系数递推预先生成即可。
+\end{proof}
+
+\kw{线性电路的转置}
+对 $R$ 线性电路，按拓扑序的逆序遍历各门。
+若正向为 $u\gets av+bw$，则反向将 $a\bar u,b\bar u$ 分别累加到 $\bar v,\bar w$。
+结果是基于标准坐标配对的转置，费用至多为原门数与输入、输出长度之和的常数倍。
+在扩环中作运算时，我们先按 $R$ 的基展开，再作转置。
+双线性乘法固定一个输入后同样适用，反向运算使用该输入的已算线性形式。
+这一步允许系数由数据给定，门的接线仍与数据无关。
+
+\kw{并行槽和换轴}
+取 $B_0$ 为 2 的幂，$B_0=\Theta_b(H)$，使两组 $B_0$ 个基环元素的编码
+共不超过 $H/4$ 位。每个元素的槽宽取 $\ceil{\log b}$ 位。
+两字逐槽加、减、乘，常数广播、反序和整批求和都可查表。
+生成这些表共需 $2^{H/4}H^{O(1)}=o(m)$ 时间。
+同一门表在 $B_0$ 个独立输入上并行执行时，每个门只用常数次字操作。
+若需改变并行方向，将二维数组按 $B_0\times B_0$ 小块转置。
+依次交换行号与列号的对应二进制位，每一步用掩码和移位交换成对字中的部分槽，
+故每块只需 $O(B_0\log B_0)$ 字操作。短边补齐的成本在相应应用处计入。

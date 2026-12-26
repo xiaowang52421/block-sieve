@@ -1,0 +1,79 @@
+Checking labels.py
+PASS: 16230 one-sided label comparisons by exact powers
+Checking verify.py
+PASS: Laurent terms (negative, zero, positive) = [18, 10501, 10114]
+PASS: time shifts over four fields, plus 15 locality tests
+PASS: quotient and delay checks for 1 <= n <= 512
+PASS: maximal boxes for 1 <= n <= 160, carry test for 1 <= v <= 2500
+PASS: 3052 full modular comparisons, 70294 missed and 709460 included triples
+Checking wedge.py
+234 rows, last example {'n': '16384', 'characteristic': '257', 'd': '255', 'central': '205', 'pivots': '334', 'rank_K': '335', 'rank_full': '3912', 'addition_lower': '652'}
+Checking support.py
+n,table_length,one_output_rank_sum,normalized
+100,19,116,3.668242086
+10000,199,4755,4.755000000
+1000000,1999,162792,5.147935049
+100000000,19999,5274260,5.274260000
+10000000000,199999,168063179,5.314624364
+1000000000000,1999999,5327414069,5.327414069
+Checking prime_rows.py
+318 rows, last example {'input_bound': '8192', 'output_bound': '39645', 'Z': '8', 'width': '8', 'modulus': '998244353', 'smooth': '528', 'square': '715', 'main': '33311', 'batch_rows': '5154', 'checked': '56029'}
+Checking window.py
+{'outputs': 12616, 'nonzero correction': 5033, 'formal': 324, 'word': 324}
+m=1000 A=334 verified_pivots=205
+m=10000 A=3334 verified_pivots=2205
+m=100000 A=25000 verified_pivots=20280
+m=1000000 A=250000 verified_pivots=203093
+m=10000000 A=2500000 verified_pivots=2031218
+Checking outer.py
+PASS 80 cutoff and transposed tests, largest n 16785408
+PASS 6000 merge tests
+flagged 8953
+large_prime 43027
+medium_prime 67476
+ordinary 67088
+rejected_duplicate 595282
+shared_prime 44829
+short_prefix 168039
+square_exception 3951
+unflagged 355159
+unreachable 81619
+Checking reduce_to_window.py
+PASS full reduction with explicit quadratic window
+largest n 1442400 peak window calls 256
+effective corrections 9730
+flagged 15218
+large_prime 31304
+low digit subtractions 2301
+medium_prime 51596
+ordinary 59060
+outputs 59021
+rejected_duplicate 432120
+shared_prime 38064
+short_prefix 138962
+square_exception 3748
+tables 75
+unflagged 284184
+unreachable 73792
+window calls 12159
+Checking folded.py --large
+PASS: 755 full table comparisons, n up to 65536, max packet = 16
+all divisors: 855969
+full packets: 287665
+higher digits: 14180
+nonzero lower digits: 1547
+outer slots: 392269
+plain far fibers: 2823
+split packets: 101997
+zero packets: 255589
+PASS: n=83160, b=998244353, d=575, splits=4283
+PASS: n=262143, b=2, d=1022, splits=15231
+PASS: n=262144, b=6, d=1023, splits=8684
+PASS: n=262145, b=3, d=1023, splits=9590
+PASS: n=360360, b=17, d=1199, splits=12743
+PASS: n=720720, b=998244353, d=1696, splits=27518
+PASS: n=1000000, b=4, d=1999, splits=40656
+PASS: n=1048576, b=2, d=2047, splits=21558
+PASS: n=1048577, b=998244353, d=2047, splits=20769
+PASS: n=1441440, b=7, d=2400, splits=30501
+All Python checks passed. C++ and Lean have separate commands in README.md.

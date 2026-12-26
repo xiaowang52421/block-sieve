@@ -1,0 +1,6 @@
+FFT exact products 54
+Karatsuba exact products 108
+Log interval inequalities 4113
+Mixed-radix tables 51 {'direct_v': 51, 'direct_rows': 6792, 'largest_limbs': 1024, 'packed_v': 51, 'packed_divisors': 948}
+Complete tables 461 outputs 23858 max_n 1000000
+Coverage {'fft_products': 1899, 'direct_v': 39485, 'direct_rows': 404094, 'final_terms': 96733, 'alias_terms': 10015, 'odd_alias_terms': 5820, 'highest_alias': 4, 'all_alias_terms': 4195, 'largest_limbs': 2048, 'packed_v': 432, 'packed_divisors': 3124}

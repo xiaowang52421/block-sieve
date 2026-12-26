@@ -1,0 +1,2571 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[top=23mm,bottom=23mm,left=22mm,right=22mm,headheight=16pt,headsep=8mm,footskip=12mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,fontspec,xeCJK,xcolor,tabularx,booktabs,array,fancyhdr,graphicx}
+\usepackage[unicode,colorlinks=true,linkcolor=teal,urlcolor=teal]{hyperref}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont{Consolas}
+\setCJKmainfont[BoldFont=Microsoft YaHei Bold]{SimSun}
+\setCJKsansfont[BoldFont=Microsoft YaHei Bold]{Microsoft YaHei}
+\setCJKmonofont{Microsoft YaHei}
+\definecolor{navy}{HTML}{162E48}
+\definecolor{teal}{HTML}{08685E}
+\definecolor{muted}{HTML}{506478}
+\definecolor{wash}{HTML}{EAF5F2}
+\definecolor{linegray}{HTML}{CDD8DB}
+\definecolor{rust}{HTML}{984016}
+\hypersetup{pdftitle={块筛卷积的短窗口与批量读取},pdfauthor={研究笔记}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{navy}块筛卷积的短窗口与批量读取}
+\fancyhead[R]{\sffamily\small\color{muted}精确算法\enspace / \enspace 2026.12}
+\fancyfoot[L]{\sffamily\footnotesize\color{muted}块筛卷积\enspace / \enspace 算术张量几何}
+\fancyfoot[R]{\sffamily\color{teal}\bfseries\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\renewcommand{\footrulewidth}{0pt}
+\renewcommand{\baselinestretch}{1.36}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt plus 1pt}
+\setlength{\abovedisplayskip}{5pt plus 1pt}
+\setlength{\belowdisplayskip}{5pt plus 1pt}
+\setlength{\abovedisplayshortskip}{3pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\tabcolsep}{5pt}
+\raggedbottom
+\newcommand{\pg}[2]{\clearpage\phantomsection\pdfbookmark[1]{#2}{#1}\label{#1}%
+{\sffamily\color{teal}\bfseries\small #1\par}\vspace{-1mm}{\sffamily\bfseries\LARGE\color{navy}#2\par}\vspace{1.2mm}}
+\newcommand{\hd}[1]{\par\vspace{1mm}{\sffamily\bfseries\color{teal}#1\par}\nobreak\vspace{-2pt}}
+\newcommand{\key}[1]{\par\begingroup\setlength{\fboxsep}{9pt}\colorbox{wash}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\color{navy}#1}}\endgroup\par}
+\newcommand{\rf}[1]{\hyperref[#1]{第\pageref*{#1}页}}
+\newcommand{\emphc}[1]{\textcolor{navy}{\textbf{#1}}}
+\newcommand{\rmk}[1]{\textcolor{rust}{\textbf{#1}}}
+\newcommand{\field}{\mathbb K}
+\newcommand{\EE}{\mathbb E}
+\newcommand{\PP}{\mathbb P}
+\DeclareMathOperator{\rk}{rank}
+\DeclareMathOperator{\SR}{SR}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\Span}{span}
+\newcommand{\e}{\mathrm e}
+\newcommand{\floor}[1]{\left\lfloor#1\right\rfloor}
+\newcommand{\ceil}[1]{\left\lceil#1\right\rceil}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\inv}[1]{\overline{#1}}
+\newcommand{\og}[1]{\Omega_{\rm ar}(#1)}
+\newcommand{\cA}{\mathcal A}
+\newcommand{\cc}{\mathcal C}
+\newcommand{\T}{\mathsf T}
+\newcommand{\len}{\mathcal L}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\om}{\omega}
+\newcommand{\convref}{\hyperref[refs]{[F]}}
+\newcommand{\atgref}{\hyperref[refs]{[G]}}
+\newcommand{\Le}{\log n}
+\newcommand{\dd}{\boldsymbol{d}}
+\newcommand{\xx}{\boldsymbol{x}}
+\newcommand{\ct}{\mathfrak c}
+\newcommand{\vv}{\boldsymbol{v}}
+\newcommand{\ww}{\boldsymbol{w}}
+
+\begin{document}
+\color{navy}
+
+\phantomsection\pdfbookmark[1]{结论与阅读路线}{intro}
+{\sffamily\bfseries\small\color{teal}专题研究\enspace /\enspace 第三轮补编\hfill 2026 年 12 月 26 日\par}
+\vspace{11mm}
+{\sffamily\bfseries\fontsize{28}{38}\selectfont 块筛卷积的短窗口\\[2mm]与批量读取\par}
+\vspace{3mm}
+{\large\color{muted}从算术张量的刚性到标准字长的精确算法\par}
+\vspace{6mm}
+\noindent{\color{teal}\rule{\linewidth}{1.1pt}}
+\vspace{3mm}
+
+\key{\emphc{核心结论。} 整题严格 $O(\sqrt n)$ 仍未证明。采用配套论文的固定模数结果，标准字长下已经有单一确定性程序的候选界 $\sqrt n(\log n)^{o(1)}$。本补编把严格线性的一个子范围向前推进，并给出余下读写问题的精确定义。}
+
+\hd{把尺度写清楚}
+令 $m=\lfloor\sqrt n\rfloor$，$H=\lceil\log_2(m+1)\rceil$。设相邻商值的前缀差为 $f_x,g_y$。对每个商值 $t$，要算
+\[
+                 \sum_{x,y} f_x g_y [xyt\le n].
+\]
+此前的严格线性结果覆盖最小坐标 $\le 2^{H^\alpha}$、固定 $\alpha<1/2$ 的情形。这里在 [U] 与 [F] 的有效上界下，将其扩大到每个固定
+\[
+  \boxed{\quad \alpha<\frac{1}{1+\ln 2}=0.5906161091\ldots\quad } .
+\]
+该指数作用在最小下标的\emphc{对数}上。原问题时间目标始终是 $O(m)$。
+
+\hd{如何辨别证明强度}
+本稿是可复核的研究推导，尚未经过正式同行评议。外部定理、限定模型下界、数值试验和仍缺的步骤分开列出。理论算法中依赖固定参数的大型电路只作渐近构造。可直接编译的竞赛程序 R6.2 单独交付，采用另一套实现。
+
+\pg{MAP}{哪些数字能当作复杂度结论}
+\renewcommand{\arraystretch}{1.32}
+\begin{tabularx}{\linewidth}{@{}p{35mm}Xr@{}}
+\toprule
+\emphc{对象} & \emphc{已经得到的界或化简} & \emphc{位置}\\
+\midrule
+整张块筛卷积 & 固定模数、确定性字计算 $mH^{o(1)}$。按每项一字输出有 $\Omega(m)$。& 配套论文\\
+短下标全部贡献 & $\gamma<0.590616\ldots$ 时严格 $O(m)$；另有单个程序逐渐接近端点。 & \rf{M1}、\rf{Z1}\\
+较长的短下标 & 任意固定 $\gamma<1$ 时，至少一个下标有足够多小素因子的部分严格 $O(m)$。 & \rf{Q1}\\
+余项个数 & 最细的上界为 $O_\epsilon(W H^{\gamma\ln3+\epsilon})$。数值 $0.910239\ldots$ 只与位容量有关。& \rf{U1}\\
+单侧与双侧取值 & 任一侧按自身次序可线性读出。对齐可归结为许多短键排序。& \rf{W1}、\rf{Y1}\\
+有地址限制的输入 & 一侧的值允许忽略指定的连续 $H^\lambda$ 位时，任意固定 $\gamma<\lambda<1$ 的子范围可线性处理。 & \rf{X1}\\
+逐乘积访问 & 仅按 $(v,j)$ 的约数表读取模型已有 $\Omega(W\ln u)$ 的下界。 & \rf{K1}\\
+一般域的矩阵刚性 & 长腿展平几乎满秩；压到固定比例时有渐近精确的改动量。 & \rf{L8}\\
+\bottomrule
+\end{tabularx}
+
+\hd{最短阅读路线}
+核查严格上界，可先读 \rf{M1}、\rf{M5}、\rf{P2}，再按需要回看 H、I 章的筛选和 N、O 章的搬运。关心是否有不可避免的对数因子，可先看 K、L、V 章。关心下一步怎么做，可直接读 W7 和 Y 章。
+
+\pg{DEF}{问题、记号与外部依赖}
+\hd{从两张前缀表得到三线性式}
+记 $D_n=\{\lfloor n/j\rfloor:1\le j\le n\}$，表长 $2m+O(1)$。将相邻前缀相减，每个块的质量集中在它的右端点。因为固定 $y,t$ 后的阈值 $\lfloor n/(yt)\rfloor$ 仍在 $D_n\cup\{0\}$ 中，逐腿替换不改变指示值。$t\mapsto\lfloor n/t\rfloor$ 在 $D_n$ 上是对合。因此张量 $[xyt\le n]$ 关于任意一条腿的全部系数，正好给出卷积前缀的全部答案，至多差一次重排。
+
+\hd{默认约定}
+\begin{itemize}
+\item 除专门声明外，$H=\lceil\log_2(m+1)\rceil$，$\ell=1+\lceil\log_2 H\rceil$，$A=\lceil m/\lfloor\sqrt H\rfloor\rceil$，$W$ 表示靠近 $n$ 的整数窗口长度。$\ln$ 为自然对数。
+\item $T=2^u$ 是短下标上界，各章明确指定 $u$ 的范围。用作程序参数的指数取固定有理数，计数用实数。取整到相邻整数或固定精度有理数时，始终保留命题中所需的严格余量。
+\item $\Omega$ 在整数参数上表示计重素因子数，$\omega$ 只计不同素因子，$\tau$ 为正约数数目，$s_Z$ 为不超过 $Z$ 的素数部分。$P^-(1)=+\infty$。大写 $B$ 既可表示固定范围内的素数上限，也可在 L 章单独表示张量。
+\end{itemize}
+
+\hd{依赖分开使用}
+[U] 仅用于固定间隙的窄矩阵上界和通用电路。[F] 用于配套论文的主变换。窗口定理本身不必借助 [F]，回到阈值时才使用它。L 章的几何下界、K 和 V 章的模型障碍均不依赖这两份预印本。完整来源在 \rf{REF}。
+
+\pg{H1}{用一次窄矩阵乘法生成筛选记录}
+设 $m=\lfloor\sqrt n\rfloor$，$H=\lceil\log_2(m+1)\rceil$，$\ell=1+\lceil\log_2 H\rceil$。以下使用字长为 $\Theta(H)$ 的确定性 word RAM，字内算术、访问与位操作计费。本文的线性筛分结论依赖窄矩阵乘法预印本 [U] 的上界，单独使用时不需要主论文的稀疏变换。
+
+\key{\emphc{周期叠加引理。} 设 $M=m^{\Theta(1)}$，$0<\gamma<1/8$ 固定，$1\le b\le C H$。对每个 $d\le M^\gamma$ 给定任意周期表 $a_d$，表项为 $b$ 位整数。对固定偏移 $u\ge0$，$u\le m^{O(1)}$，求
+\[
+ Y_s=\sum_{d\le M^\gamma}a_d((u+s)\bmod d)\pmod {2^b},
+ \quad 0\le s<M .
+\]
+只要输出按自然次序紧凑存放，含准备费的时间为 $O_{\gamma,C}(Mb/H)$。}
+
+\hd{证明}
+令 $Q=\lceil\sqrt M\rceil$。将 $s=iQ+j$ 排为 $Q\times Q$ 方阵，末尾补齐。中间下标 $(d,r)$ 遍历 $0\le r<d\le M^\gamma$，置
+\[
+ A_{i,(d,r)}=[r\equiv u+iQ\pmod d],\quad
+ B_{(d,r),j}=a_d((r+j)\bmod d).
+\]
+则 $(AB)_{ij}=Y_{iQ+j}$。内边长 $\sum_d d=O(M^{2\gamma})$，比阈值 $M^{1/4}$ 小一个固定幂。逐项建立两个矩阵只花 $O(M^{1/2+2\gamma})$ 时间，能被所给上界吸收。用 [U] 第 5 节有限环紧凑乘积，取环 $\mathbb Z/2^b\mathbb Z$，其加法群只需一个生成元。环大小 $2^b=M^{O(1)}$，所有常数对 $b$ 一致。转置、补齐和末尾裁剪都不需要逐个解包完整输出。\hfill$\square$
+
+单个实用用途是让 $a_p(0)$ 记录素数 $p$ 的信息，其余表项置零。于是每个位置都获得对应素因子贡献的和。下面说明如何让这个和成为无歧义的索引。
+
+
+\pg{H2}{压缩前缀的整数矩编码}
+\key{\emphc{窗口预处理定理。} 对 $I\subseteq[1,n]$ 的连续 $O(m)$ 个位置，可以用 $O(m)$ 字时间得到每个位置 $v$ 的压缩素因子记录。记录每项用常数字，能顺序给出有序的素数幂列表。若要求每个素因子单独占一字，则另计展开时间。}
+
+\hd{按素数位长分组}
+记 $w_0=\lfloor H/4096\rfloor$，$w_{i+1}=\lfloor w_i/2\rfloor$，直到零。令 $\mathcal P_i$ 含 $2^{w_{i+1}}<p\le2^{w_i}$ 的素数，并设 $k_i=i+2$。下文只须处理充分大的 $H$。对每个 $v$ 记录下列整数，先不计重复因子：
+\[
+ c_{ij}(v)=\sum_{p\in\mathcal P_i,\,p\mid v}p^j,\qquad 0\le j\le k_i .
+\]
+每项用 $j w_i+\lceil\log_2(2H+1)\rceil+1$ 位即可，因为 $v<2^{2H}$。依次连接这些字段，任何 $v$ 都不会发生跨字段进位。总位宽满足
+\[
+ \sum_i\frac{k_i(k_i+1)}2 w_i+O(\ell^3)
+ \le 14 w_0+O(\ell^3)< H/16.
+\]
+这里 $\sum_{i\ge0}(i+2)(i+3)2^{-i-1}=14$。一条小素数的贡献只写它所属的字段。用 \rf{H1} 一次生成全窗口的编码，若窗口较短则补到长度 $m$。输入表逐项构造的代价为 $m^{o(1)+2/4096}$ 量级以内。
+
+\hd{为什么可以唯一解码}
+在每个 $i$ 都满足 $c_{i0}\le k_i$ 时，第零项给出元素数，前 $c_{i0}$ 个幂和由 Newton 恒等式确定全部初等对称式。等价地，它们确定以这些素数为根的首一多项式。这里只用整数幂和，不在用户给定的模数中作除法。实现时甚至无需解多项式，枚举小素数集合反向制表即可。
+
+
+\pg{H3}{异常位置的查找无需扫描每个素数}
+\hd{枚举见证}
+对第 $i$ 组，列出由 $k_i+1$ 个互异组内素数构成的所有乘积 $d$。对 $I$ 中每个 $d$ 的倍数，访问组成 $d$ 的各个素数 $p$。若 $p$ 还未从当前位置的余数中除尽，就删去该素数的整幂，并且只从矩编码中减去一次 $p$ 的贡献。超过容量的组内每个素数至少被一个见证覆盖，未超容量的组则完全不动。
+
+记 $r_i=k_i+1$。由 Mertens 估计，统一有 $\sum_{p\in\mathcal P_i}1/p\le C$。故每组将 $r_i$ 乘入后的总检查次数至多
+\[
+ r_i\left(|I|\frac{C^{r_i}}{r_i!}+2^{r_i w_i}\right).
+\]
+第一项对所有组可求和，第二项中 $r_i w_i\le3w_0$。各组列举见证可直接扫到 $2^{r_i w_i}$ 并查预筛结果，全部额外时间为 $o(m)$。同一素数即使被多次碰到，也只第一次实际删去，后续检查发现余数不再被它整除。
+
+\hd{处理重复及长素数}
+小素数的平方整除事件从 $p^2$ 的倍数直接列出，沿用同一删法。额外成功除法次数由
+$\sum_{p^a\le n,\ a\ge2}( |I|/p^a+1)=O(m)$ 控制。大于 $2^{w_0}$ 而不超过 $m$ 的素数直接筛，调和和为 $O(1)$。最后剩下大于 $m$ 的素因子至多一个。用线性筛建到 $m$ 的素数表，准备成本也为 $O(m)$。
+
+\hd{反查}
+删完后的矩编码来自平方自由且每组达标的部分。该部分乘积小于等于
+$2^{\sum_i k_i w_i}\le2^{6w_0}$，可顺次枚举至此并预存按矩编码索引的积与素数列表。反查时将这个积从余数中整除，剩余部分按上一段处理。为免重复，长素数不参加矩编码。所有已删去的素数幂都随位置保留。这样恢复的是完整的局部约数轴。
+
+
+\pg{H4}{把清单装入常数个字}
+一个素数 $p$ 连同其在 $v$ 中的重数 $a$ 可以用 $O(\log_2 p+\log_2(a+1))$ 位存放。例如先以一元串写出 $p$ 的二进制长度，再写各位，对 $a$ 同样处理。因为
+\[
+ \sum_{p^a\parallel v}(\log_2 p+\log_2(a+1))
+ \le 2\sum_{p^a\parallel v} a\log_2p\le4H,
+\]
+总长度是 $O(H)$ 位。这里允许常数个字，不要求塞进一个特定的物理字。
+
+\hd{排序和拼接的费用}
+把见证和平方整除事件删下的素数幂，随删随插入已经有序的短表中。将短字段和整条记录以 $H/100$ 位左右的段切开，不拆字段。长于一段的字段单独占用常数字，这样的字段仅常数个。对短段与新短字段的插入、排序、分裂直接查表，表键远短于 $H$，表内每一项用 $H^{O(1)}$ 次位操作生成。如果需要插入一个长字段，它同短字段的大小比较按编码中二进制长度先判，再按值判。也可以把大素数和高重数另存，最后合并。
+
+更简单的实施顺序是先按素数递增删除所有重复幂，再按见证任意次序删小的单次素数。前一列表本来有序。后一列表中每个素数仅有 $w_0$ 位，可直接作短段插入，溢出时在临近中点的字段处分成两段。最终同反查表返回的短列表以及大素数列表作归并。任意两张短段的归并可先输出到较小的末值，至少消耗一个段，故合计常数时间。大素数总共只有常数个。
+
+\hd{范围}
+主定理处理整个长度 $O(m)$ 的乘积窗口，预筛到 $m$ 也已计入。文中的固定大常数只为明确给出容量余量。它不预言有限字长机器上的实际加速。对于超过 $m$ 的窗口，直接分段可得 $O(m+|I|)$，若只想知道很小素数的部分，下一页可以省去逐位置的最低收费。
+
+
+\pg{H5}{只看短素数时，可以少于一次访问}
+沿用 $H,\ell$ 和 \rf{H1}。设窗口长度 $M=m^{1+o(1)}$，令 $\ell^4\le u=o(H)$，$P=2^u,\ R_0=H/u$。记 $s_P(v)=\prod_{p\le P}p^{v_p(v)}$。把每个位置的 $s_P(v)$ 连同相应素数幂清单按短字段紧凑保存，允许少量单独的长记录。
+
+\key{\emphc{短素数预处理。} 可以在确定性
+\[
+ O\!\left(\frac M{R_0}(1+\log R_0)^2+m^{o(1)}\right)
+\]
+字时间内构造上述表示。短记录的位宽是 $O(u(1+\log R_0)^2)$。构造只生成短素数部分，不把每个 $v$ 的其他因子写出。}
+
+\hd{允许重复的幂和}
+令 $w_i=\lfloor u/2^i\rfloor$，仍按 \rf{H2} 的素数组分组，取
+$k_i=32\lceil\log_2(2R_0)\rceil+i$。
+在周期矩阵中，对 $p\in\mathcal P_i$ 的每个 $p^a\le P$，都在它的倍数处加入同样的 $(1,p,\ldots,p^{k_i})$。每个位置最多有 $2H$ 个计重素因子。除了 $j w_i$ 的实际位数，还为每个字段留 $\lceil\log_2(2H+1)\rceil+1$ 位。总宽度
+\[
+ \sum_i O((k_i+1)^2w_i+(k_i+1)\ell)
+ = O(u(1+\log R_0)^2+\ell^3)=o(H).
+\]
+由 \rf{H1}，费用正是框中所列。即使所有位置都在同一组出现过载，保留的保护位也保证各组互不污染。
+
+\hd{大幂例外}
+对每个 $p\le P$，令 $b_p$ 是首个 $p^{b_p}>P$ 的指数，$b_p\ge2$。直接访问区间内 $p^{b_p}$ 的倍数。由于
+$\sum_{p\le P}p^{-b_p}\le P^{-1/2}+\sum_{j>\sqrt P}j^{-2}\ll P^{-1/2}$，即使每次花 $O(H)$，也只需 $O(MH/\sqrt P+PH)$。在这些位置记下真实重数并删掉原编码中该素数的贡献。
+
+
+\pg{H6}{计重见证和例外索引}
+对第 $i$ 组，列举全部恰有 $j=k_i+1$ 个计重组内素因子的整数 $d$，允许同一个素数重复。它们不超过 $2^{jw_i}\le 2^{O(u(1+\log R_0))}=m^{o(1)}$。每个 $d$ 只列一次。由组内素数倒数和有界，
+\[
+ \sum_d\frac1d\le
+ (3/2)^{-j}\prod_{p\in\mathcal P_i}(1-3/(2p))^{-1}
+ \ll(3/2)^{-j}.
+\]
+枚举 $v\in I,\ d\mid v$，每次查看 $d$ 的所有不同素因子。总检查数至多
+\[
+ \sum_i O\!\left(jM(3/2)^{-j}+j2^{jw_i}\right)
+ =O(M R_0^{-6}+m^{o(1)}) .
+\]
+重复出现的 $p$ 只能删去一次。在尚未处理的素数上，若 $p^{b_p}\nmid v$，由 $v\bmod p^{b_p}$ 可得到其重数，预存表的全部长度不超过 $P^3$。对已在前页记录的大幂无需再删。每次用常数个字记录本次访问，并将事件按窗口内位置归组。可对整个窗口切成 $O(\sqrt M)$ 大段，再用两趟基数排序，计数数组与稳定分配计入 $O(M/R_0)$。同一 $v$ 的全部事件在有序表中相邻；可把它们按组号、素数进一步排序并去重，键只占固定个字，仍用常数趟。
+
+\hd{还原和索引}
+每个剩余编码各组持有不超过 $k_i$ 个计重素因子，平方与更多重复用同一个 Newton 恒等式。它们的总二进制长度为 $O(\sum_i k_iw_i)=O(u(1+\log R_0))=o(H)$。预枚举所有可能的剩余积，建立反向表。对一个小于 $H/8$ 位的短批，同时转换多个记录，制表 $o(M/R_0)$。例外位置用单独的标记位向量和按顺序排列的额外记录表示。每字保存此前标记总数，字内计数用分段短表。若需查询某个 $v$，即可在常数时间找到它的短记录和附加清单。此处不需要给每个普通位置分配一个长地址。
+
+
+\pg{I1}{大于表长的窗口，少于表长的分拆}
+取固定有理数 $0<\alpha<1/2$，$0<\delta<1-\alpha$。令
+\[
+ H^\alpha\le u\le H^{1-\delta},\quad R=H/u,\quad T=2^u,\quad
+ W=m\lceil R^{1/1000}\rceil,\quad A=\lceil m/\lfloor\sqrt H\rfloor\rceil ,
+\]
+其中 $u$ 取整数。只讨论下面的张量，允许任一腿作输出。
+\[
+ x,y\le A,\qquad t\le T,\qquad v=xyt\in(n-W,n].
+\]
+其下标为普通正整数。大 $n$ 时 $x,y>m/T$。在本章，$\tau$ 是约数个数，$\Omega$ 按重数计素因子，$\omega$ 不计重数，$s_P(v)$ 是 $v$ 的全部 $\le P$ 素因子之积，包含重数。
+
+\key{\emphc{分拆定理。} 在 \rf{H1} 的模型与外部假设下，确定性地用 $O(m)$ 字时间可算完例外项，并把余项分成若干组。每组由 $(v,d,e,s)$ 和两个输入掩码指定，$v=des$。组内只剩
+\[
+ x=da,\qquad y=eb,\qquad abt=s.
+\]
+各组过滤后无重复。对每个固定的 $C>0$，组数为 $o(m/\ell^C)$，且
+$\sum_{\text{组}}\tau(s)=o(mH/\ell^C)$。同样的界允许求值前给三条输入乘任意逐位置掩码。}
+
+\hd{还需要什么}
+若按 $s$ 的约数排列的三个局部向量已经以紧凑格式给出，所有组内运算合计花 $o(m)$。非平凡的额外工作是把任意表上的值按组送入，以及对输出反向求和。下文会把整段可读的部分也扣除。这里不把一条含 $\tau(s)$ 个任意下标的向量请求当成一个字操作。
+
+\rmk{尺度。} 例如取 $u=\lfloor H^{0.9}\rfloor$，本定理允许窗口比表长多一个固定的对数幂。界中的常数可能随 $\alpha,\delta$ 变化。
+
+\pg{I2}{把短素数分成三段}
+为简洁，以下 $2^w$ 型阈值都把指数向下取整。记
+\[
+ Z=2^{uR^{1/4}},\qquad J=2^{uR^{1/3}},\qquad B=2^{uR^{1/2}},
+ \qquad K=10^5\ell .
+\]
+有 $T<Z<J<B$，$Z^{O(\ell)}=J^{o(1)}$，$B^{O(\ell)}=m^{o(1)}$。先对窗口分别构造 $s_T(v),s_B(v)$ 两套 \rf{H5} 的清单。因 $R\ge H^\delta$，花费 $O(W\ell^2/\sqrt R+m^{o(1)})=o(m)$。
+
+\hd{一个无需短区间深定理的矩界}
+每个 $v\le n$ 的计重素数能分为至多三个乘积不超过 $m$ 的组，或有一个素数 $>m$。后一情形其余素数之积 $\le m$。前一情形将积不超过 $m$ 的任意两组合并，若仍有四组，分成两对将有 $v\ge(m+1)^2$，矛盾。因此
+\[
+ \tau(v)^3\le8\sum_{a\mid v,\ a\le m}\tau(a)^9,\qquad
+ \sum_{n-W<v\le n}\tau(v)^3\ll WH^{512}.
+\]
+最后一步按 $a$ 计倍数，取整项由 $W/a\ge1$ 吸收。由 Euler 乘积及 Mertens 估计，
+$\sum_{a\le m}\tau(a)^9/a \le\prod_{p\le m}(1+512/p+O(p^{-2}))\ll H^{512}$。
+
+\hd{预处理长腿}
+对 $j\le A$ 用线性筛和递推求出 $\Omega(s_B(j))$ 及任意固定个素数区间中的不同素因子数。$\Omega$ 的递推按最小素因子剥去一层，$\omega$ 只在最后一层计数。代价 $O(A)$。先把 $\Omega(s_B(j))\ge K$ 的长腿标为例外。分别处理 $x$ 例外，以及 $y$ 例外而 $x$ 正常的项。
+
+\pg{I3}{例外项不需要生成整个分解表}
+若 $\Omega(s_B(j))\ge K$，则 $j$ 有一个全由 $\le B$ 的素数构成且 $\Omega(a)=K$ 的因子。用正系数的生成函数得
+\[
+ \sum_a\frac1a\le(3/2)^{-K}
+ \prod_{p\le B}(1-3/(2p))^{-1}\ll H^{-5000}.
+\]
+因此 $\sum_{j\le A,\ \text{例外}}1/j\ll H^{-4999}$。例外 $x$ 先按 $x$ 枚举窗口内全部倍数 $v$，共有 $N_0\ll WH^{-4999}$ 个 $(v,x)$。对每个这样的对，$q=v/x$，从 $s_T(v)$ 得 $s_T(q)=\gcd(q,s_T(v))$。只须枚举 $t\mid s_T(q)$，令 $y=q/t$ 并逐项检查。每个 $v$ 被访问至多 $\tau(v)$ 次，故总枚举量满足
+\[
+ \sum_{(v,x)}\tau(v)\le\Big(N_0\sum_v\tau(v)^3\Big)^{1/2}.
+\]
+准备表时已取得全部必要的小素数清单。逐对扫描计重清单、整除和生成约数即使每项付 $O(H^2)$ 仍是 $o(m)$。对 $y$ 例外同理，分开加上另一次 $O(A)$ 的外层循环。
+
+\hd{记录的随机访问}
+在 \rf{H6} 的有序例外清单中，对每个位置额外保存例外部分的积、计重因子数和约数个数。合并时只用一次遍历，每个值至多 $2H+1$ 位。正常短记录查表也给出这三项，两边素因子不交。故任意已知 $v$ 的 $s_P(v),\Omega(s_P(v)),\tau(s_P(v))$ 都能在 $O(1)$ 字时间读出，按素数打印另计。
+
+对剩余任一真实项，$s_B(v)=s_B(x)s_B(y)t\le B^{2K+1}$。若 $t$ 含高重数，仍不能单由这个体积界控制 $\Omega(s_B(v))$，下文将另行结算。
+
+\pg{I4}{一个直接筛，一个反向筛}
+设 $\mathcal P=(T,Z]$ 中的素数，$\mathcal Q=(J,B]$ 中的素数。写 $\omega_{\mathcal P}(j)$ 为其中整除 $j$ 的不同素数数目，另一组同理。由 Mertens 估计
+\[
+ \sum_{p\in\mathcal P}p^{-1}=\tfrac14\ln R+O(1)=L+O(1),\qquad
+ \sum_{p\in\mathcal Q}p^{-1}=\tfrac16\ln R+O(1).
+\]
+取整数门槛 $r=3L/4+O(1)$，例如用 $\lfloor\log_2 R\rfloor$ 和精度 $1/\ell$ 的 $\ln 2$ 代入，再向下取整。称长腿 $j$ 为常规，若
+$\omega_{\mathcal P}(j)\ge r$ 且 $\omega_{\mathcal Q}(j)\ge1$。其余称为稀少，均已去掉 \rf{I3} 的例外。
+
+\hd{稀少数的倒数和}
+记 $j$ 的 $>T$ 素数部分为 $d$。稀少与否由 $d$ 决定。若 $j$ 出现在目标中，则 $m/T^{K+1}<d\le A$。在这个范围的任意二倍区间 $[D,2D)$ 中，有
+\[
+ \#\{d:\ P^-(d)>T,\ d\text{ 稀少}\}
+ \ll \frac D u R^{-1/150}. \tag{8}
+\]
+这里 $P^-$ 为最小素因子。证明时把两个失败条件分开。第二个条件直接筛去 $\le T$ 和 $\mathcal Q$ 中所有素数。第一个条件令 $z=3/4$，用 $z^{-r}z^{\omega_{\mathcal P}(d)}$ 上界其指示，同时筛去 $\le T$ 的素数。乘积主项分别为
+\[
+ O(R^{-1/6}/u),\qquad
+ O\big(u^{-1}\exp((z-1-\tfrac34\ln z)L)\big)=O(R^{-1/150}/u).
+\]
+其中 $-(z-1-\tfrac34\ln z)/4>1/150$。下一页处理截断。
+
+\pg{I5}{让筛选本身也少于表长}
+\hd{有权容斥}
+每个素数的排除权 $w_p\in[0,1]$，把
+$\prod_{p\mid d}(1-w_p)$ 展到偶数阶 $2\lceil100\ell\rceil$。这是上界，可由独立地以概率 $w_p$ 排除每个 $p\mid d$ 后应用 Bonferroni 不等式得到。截断项的取整误差总计至多 $B^{O(\ell)}=m^{o(1)}$。主项的归一化尾部由
+$\sum_{j>200\ell}(\sum_{p\le B}1/p)^j/j!\ll H^{-20}$
+控制。前页 $z^{-r}\le H$，$D=m^{1-o(1)}$，故两项都不改变 (8)。同理得到 $\#\{d\in[D,2D):P^-(d)>B\}\ll D/\log B$。
+
+\hd{第一类，有稀少腿}
+先算 $x$ 稀少的项。再换腿算 $y$ 稀少且 $x$ 常规的项。以第一种为例，枚举 (8) 中的 $d$，并列出每个 $d$ 在窗口中的所有倍数 $v$，记
+\[
+ s=s_T(v),\qquad e=(v/d)/s .
+\]
+由于 $d$ 只含 $>T$ 的素数，$e$ 一定是整数。保留 $d,e\le A$ 和 $s\le B^{2K+1}$。组内的两个长腿按规则置零即可。由 $d=x/s_T(x)$ 可知没有遗漏或重复。筛表可在 $O(A)$ 时间顺序检查 $d$。按 (8) 求和，候选总数至多
+\[
+ \sum_d (W/d+1)\ll W K R^{-1/150}=o(m/\ell^C)
+\]
+对任何固定 $C$ 成立。这里二倍区间数是 $O(Ku)$，且 $W\ge A$。稀少的是相对于 $>T$ 部分的筛选比例，直接对 $x$ 的所有倍数逐一处理会多出约 $u$ 的因子。
+
+\pg{I6}{常规的两条腿迫使商不常规}
+\hd{第二类，两个长腿都常规}
+改取 $d=x/s_B(x)$，$e=y/s_B(y)$。因 $x$ 有 $\mathcal Q$ 中的素因子，
+\[
+ m/B^{K+1}<d\le A/J,\qquad P^-(d)>B .
+\]
+固定这样的 $d$，在区间 $n-W<dq\le n$ 内寻找 $q$。其长度 $\Delta_d$ 按整数个数计，有 $\Delta_d\gg J$。对真实项，
+\[
+ q=s_B(x)y t,\qquad
+ \omega_{\mathcal P}(q)\ge2r\quad
+ \text{或}\quad (\exists\,p\in\mathcal P)\ p^2\mid q. \tag{9}
+\]
+第二个条件接住两条腿共有的素数，不能把 $\omega$ 直接当成完全可加函数。
+
+\hd{命中比例}
+平方条件的个数为 $O(\Delta_d/T+Z)$。另一个条件用 $j=\lfloor L/2\rfloor$ 阶二项矩，
+\[
+ \#\{q:\omega_{\mathcal P}(q)\ge2r\}
+ \le\frac{\Delta_d (L+O(1))^j/j!+Z^j}{\binom{2r}{j}}.
+\]
+因为每个 $j$ 元素子集只需数其积的倍数。$Z^j\le J^{o(1)}$。主项除以 $\Delta_d$ 后的自然对数，由阶乘估计为
+\[
+ \big(\tfrac12-\tfrac32\ln(3/2)\big)L+O(\ln(2+L))
+ \le-\tfrac1{60}\ln R
+\]
+对充分大 $H$ 成立。故两个条件的并只有 $O(\Delta_d R^{-1/60})$ 个位置。
+
+按 \rf{I5} 末尾的粗糙数估计，$\sum_d\Delta_d\ll WK$。未筛前可能比 $m$ 多。筛后只有 $O(W K R^{-1/60})=o(m/\ell^C)$ 个候选。对每个候选取 $v=dq$，$s=s_B(v)$，$e=q/s$，再按两个常规掩码过滤。
+
+\pg{I7}{用短字电路段生成稀疏清单}
+对固定的 $d$，计算 (9) 两个计数。所需周期为 $p,p^2\le Z^2$。对任意固定 $0<\gamma<1/8$，最终有 $Z^2<\Delta_d^\gamma$。在 \rf{H1} 中以 $\Delta_d$ 为长度，字宽按 $\log_2\Delta_d$ 取，每个计数占 $b_0=\lceil\log_2(2H+1)\rceil$ 位。每个 $p$ 在此区间中的初始相位用原机器的大字整除算出，将相位移入周期表，再以零偏移执行引理。这样长达 $2H$ 位的起点不进入短字矩阵算法。短字操作在当前机器上按常数次计费。
+
+\hd{提取命中地址}
+输出按短字排列。对每个短字批，查表给出 (9) 的并掩码。按字定位并依次取出非零位，各命中多付常数次操作。这些短表可以按 $\lceil\log_2\Delta_d\rceil$ 分组预制，用所有组共同的上界 $H$ 作为计数字段的依据。最大 $\Delta_d\le O(B^{K+1}R^{1/1000})=m^{o(1)}$，制表花 $m^{o(1)}$。预处理所有每段所需的周期表，逐 $d$ 的时间也只要 $J^{o(1)}$。
+
+因此在输出命中地址以外的扫描费至多
+\[
+ \sum_d O\left(\frac{\Delta_d\ell}{\log_2\Delta_d}\right)
+ \ll \frac{WK\ell}{u R^{1/3}}=o(m).
+\]
+常规腿的全部判定已经计入。扫描 $\le A$ 的粗糙数候选和两套筛的同类开销只付固定遍。上界中常数依赖 \rf{H1} 采用的固定间隙，与具体 $\Delta_d$ 无关。
+
+\key{这里的压缩来自两个层面。先使区间长到能筛选。再通过两条输入的素数数目，保证只有少数位置值得把长地址写出来。}
+
+\pg{I8}{组合计数与完整的局部运算}
+筛选后，对每类每个 $a\mid s$ 写
+\[
+ (k,l)=(da,\ v/(da)).
+\]
+由 $kl$ 恢复 $v$，由 $k$ 的 $>T$ 或 $>B$ 部分恢复 $d$。故每类是单射。因 $s\le B^{2K+1}$，$d,e\le A$ 且 $des>n-W$，$k,l$ 都不小于 $m/B^{2K+3}$，并有一个不超过 $m$。按较小者数倍数，得
+\[
+ \mathcal V:=\sum_{\text{组}}\tau(s)
+ \ll WK\log_2 B+m=O(mH K R^{-1/2+1/1000}+m).
+\]
+这包括置零槽。证毕 \rf{I1} 的两个计数界。
+
+\hd{异常局部表}
+以下若 $\tau(s)>H^{1000}$ 或 $\Omega(s)>4K$，直接把组内的有序分解逐项列出，以真实下标读取和写回。每个 $v$ 的每类分解均不重复，包含不合法下标的也至多 $\tau(v)^2$ 个。第一类异常的总工作量按 \rf{I2} 的矩界除以 $H^{1000}$ 再乘 $O(H^2)$ 即足够。第二类异常一定有 $\Omega(s_B(v))\ge K$。由 \rf{I3} 的乘积见证和 $B^K\le W$，这样的 $v$ 至多 $O(WH^{-5000})$ 个。Hölder 不等式给出其全部 $\tau(v)^2$ 之和至多
+\[
+ O\big((WH^{-5000})^{1/3}(WH^{512})^{2/3}\big).
+\]
+即使每项再付 $O(H^2)$，仍然是 $o(m)$。
+
+\hd{普通局部表}
+每组 $s\le B^{2K+1}=m^{o(1)}$，故可按 $s$ 制作任意固定次多项式时间的辅助表。$t$ 腿所有所需向量可以完整预存，并按同一地址反向汇总。其余两腿的完整输入掩码可先按真实下标写好。
+
+\pg{I9}{将剩余访问归结为越界的段}
+按升序写 $s=\prod_i p_i^{a_i}$，$P_i=\prod_{j\le i}p_j^{a_j}$，$P_0=1$。取 $h$ 最大使 $\tau(P_h)\le Q=\lfloor H/\ell^6\rfloor$。对每个 $c\mid s/P_h$ 请求
+\[
+ \big(f_{dc a}\big)_{a\mid P_h}
+\]
+并记 $f$ 在 $A$ 以外为零。另一长腿同理。请求总数至多组数加 $(4K+1)\mathcal V/Q$，因为 $h$ 非末轴时 $\tau(P_{h+1})>Q$。每个请求乘任意固定次幂的 $\ell$ 后仍为 $o(m)$。
+
+\hd{完全落在范围内的段}
+若 $dc>A$ 则整段为零。若 $dcP_h\le A$，对 $j=dcP_h$，$P_h$ 恰是 $j$ 的一个完整素数幂前缀。对全部 $j\le A$ 按递增顺序建表，预存约数数目不超过 $Q$ 的完整前缀向量。去掉最后一轴并按重数拼接，每次都读取更小的 $j$ 或同一 $j$ 的更短前缀。总时间 $O(A+\sum_{j\le A}\Omega(j))=O(A\ell)$。反向沿相反顺序作整段加和。每次拼接和加法用短表或移位。
+
+\hd{如果三条向量都已得到}
+约数按指数的混合进制排列。为位置 $a$ 的系数乘以 $b^{\Omega(a)}$，其中 $b$ 为固定模数。把两向量作普通整数卷积，位置 $a$ 的结果除以 $b^{\Omega(a)}$ 再取模 $b$。进位使指数总和严格减少，故有进位的项都被消掉。用互补约数反序得到第三条腿的结果。每个系数槽用 $O_b(\ell)$ 位，全部向量合计 $\mathcal V$ 槽，长乘法和装拆在下一页结算。
+
+\pg{I10}{一个仍需解决的紧凑读写问题}
+对长度 $D=\tau(s)$ 的普通向量，先按固定宽度 $O_b(\ell)$ 的槽作 Kronecker 代换。宽度足以容纳 $D b^{2+8K}$，故槽间不进位。两数相乘的位长度为 $O_b(D\ell)$。由经典多带准线性整数乘法 [HV]，可在
+\[
+ O_b\big(1+D\ell^{O(1)}/H\big)
+\]
+字时间完成。具体地，取带头附近固定数目的短块及有限状态为键，制表模拟 $cH$ 步，$c>0$ 取足够小。位移不超过步数，每批只涉及固定数目的相邻块，制表 $o(m)$。各段关于 $s$ 的位权及偏移可以预存，加权、装拆和累加用短批查表。因此所有局部卷积合计 $o(m)$。
+
+\key{\emphc{待解的读写。} 对筛选产生的请求，给定一张已任意置零的表 $f_1,\ldots,f_A$，批量生成
+\[
+ \big(f_{z a}\,[za\le A]\big)_{a\mid P},\qquad z\le A<zP
+\]
+以及相同映射的转置。这里 $z=dc$ 或 $ec$，$P=P_h$，每个 $z$ 的素因子都大于 $P$ 的各素因子。请求总数 $o(m/\ell^C)$，输出紧凑位数总计 $o(mH/\ell^C)$，对每个固定 $C$ 成立。}
+
+请求少、答案短仍不自动保证常数时间一段。若每次越界都拆去末轴，现有计数给 $O((W+A)\ell^{O(1)})$，这里 $W/m$ 可以是发散的对数幂。直接把初始请求数乘以每段的最大槽数也不够。这确切地说明 \rf{I1} 的缩减还缺哪一步。适用尺度外，仍须处理 $u/H$ 可能很慢趋于零的情形。
+
+\pg{J1}{一个可以严格线性处理的主体部分}
+沿用 \rf{I1}，允许把窗口缩至 $W=m\lceil H^\theta\rceil$。用 $\ln$ 表示自然对数。给定任意固定有理数 $0<\epsilon<1-\ln2$，记
+\[
+ \mathcal L=\{p\text{ 素数}:H^{20}<p\le T\},\quad
+ \nu(j)=\sum_{p\in\mathcal L}v_p(j),\qquad
+ c=1+\epsilon/4,\quad I(c)=c\ln c-c+1.
+\]
+取整数 $r=c\ln u+O(1)$，并固定
+\[
+ 0<\theta<\min\{\delta/2000,\ \alpha I(c)/4\}.
+\]
+因 $I(1)=0,\ I'(c)=\ln c$，这样的 $\theta$ 存在。取整门槛用短有理数逼近即可。
+
+\key{\emphc{窗口主体定理。} 在 \rf{H1} 的假设下，$x,y\le A,\ t\le T$，$n-W<xyt\le n$ 中满足
+\[
+ \nu(yt)\ge r,\qquad \nu(xt)\ge r
+\]
+的全部贡献，三个输出方向均有确定性 $O(m)$ 字算法。未包括的三元组数为
+\[
+ O_\epsilon\big(W u^{\,1+\ln2+\epsilon}\big).
+\]
+未过滤三元组数为 $\Theta(Wu^2)$。因此未包括的比例为 $O_\epsilon(u^{-(1-\ln2)+\epsilon})$。这些是按实际非零张量位置计的数目，与输入的数值无关。}
+
+\hd{量词和用途}
+这里 $H^\alpha\le u\le H^{1-\delta}$，$u$ 可以超过 $\sqrt H$ 一个固定正幂。结论是对窗口内一部分精确项的严格线性算法。任何余项都可能被单点输入选中，故即使占比趋于零，也不能直接忽略。下一页给出的初等估计允许在两个近等长因子上同时考查小素因子。
+
+\pg{J2}{两个因子上的短区间整除计数}
+设 $D=m^{1+o(1)}$，$a,b,t=m^{o(1)}$ 为正整数。对任一子区间 $I\subset[D,2D)$，有
+\[
+ \#\{z\in I,\ q\ge1:\ n-W<tzq\le n,\ a\mid z,\ b\mid q\}
+ =\frac{W}{tab}\int_I\frac{dx}{x}+O(m^{0.95}). \tag{10}
+\]
+所有 $o(1)$ 在所用参数族上一致趋零。开闭端点任意。误差的固定幂余量比实际使用所需的大，下文给出一个直接证明。
+
+\hd{约去整除条件}
+写 $z=aj,\ q=bk$。对 $X=n/(tab)$ 和 $X=(n-W)/(tab)$ 作差，需要在 $I/a$ 上求 $\lfloor X/j\rfloor$ 之和。连续主项之差与式 (10) 所列积分相差 $O(m^{o(1)})$。只须证明两种 $X=m^{2+o(1)}$ 都有
+\[
+ \sum_{j\in I/a}(\{X/j\}-1/2)=O(m^{0.95}).
+\]
+
+\hd{用小分母判断斜率}
+把整数 $j$ 切成长 $M=\lfloor m^{1/3}\rfloor$ 的连续块，端块直接按 $O(M)$ 计。以 $j_0$ 为一块的起点，令 $s=-X/j_0^2$。整块上线性化误差不超过 $m^{-1/3+o(1)}$。取 $Q=\lfloor m^{1/6}\rfloor$，由抽屉原理有互素的 $h,k$，
+\[
+ 1\le k\le Q,\qquad |s-h/k|\le 1/(kQ).
+\]
+若 $k\ge m^{1/12}$，将块再切成长度 $k$ 的小段。每小段重新取线性近似的起点值，斜率仍用 $h/k$。各点模一后离一个平移的 $k$ 等分网格至多 $1/Q+2m^{-1/3+o(1)}=O(1/k)$。
+
+\pg{J3}{异常斜率只占少数块}
+一个平移等分网格的分数部分减去 $1/2$ 之后，总和的绝对值至多 1。扰动量的总和为 $O(1)$。可能跨过整数的点也只有 $O(1)$ 个。故前页每个完整小段只付 $O(1)$，小段尾巴付 $O(Q)$。合计
+\[
+ O\big(m^{1+o(1)}(m^{-1/12}+Q/M)\big)=O(m^{0.95}).
+\]
+
+\hd{不良斜率}
+当 $k<m^{1/12}$ 时，所有可能斜率属于短区间的并。对每个 $k$，至多 $km^{o(1)}$ 个分子，每个区间长 $2/(kQ)$。总长 $m^{-1/12+o(1)}$，区间数 $m^{1/6+o(1)}$。由 $s'(j)=2X/j^3=m^{-1+o(1)}$ 且单调方向不变，所有不良块的总点数至多
+\[
+ m^{1-1/12+o(1)}+M m^{1/6+o(1)}.
+\]
+第二项支付每个区间的整块误差。这就证得 (10)，纯用于计数，算法不必找出各块的有理逼近。
+
+\hd{如何叠加条件}
+将区间内的点数按 (10) 记为 $\mathcal N(a,b)$。若两边各有一个权重，由 $m^{o(1)}$ 个小除数的整除指示线性组合而成，且系数绝对值总和 $m^{o(1)}$，那么相乘后求和，主项相应地变成
+\[
+ \frac Wt\int_I\frac{dx}{x}\,
+ \left(\sum_a\frac{\lambda_a}a\right)
+ \left(\sum_b\frac{\mu_b}b\right).
+\]
+总误差 $O(m^{0.95+o(1)})$。即使 $a$ 和 $b$ 含有相同的素数，这个式子也成立，因为它们分别整除两个不同的变量。
+
+\pg{J4}{越界时，另一个因子必须很不寻常}
+记 $\lambda=\ln u$。有 $\sum_{p\in\mathcal L}1/p=\lambda+O(\ln\ell)$，且 $\lambda\gg\ell$。对 $2\le P\le B$，固定 $t=1$ 使用 (10)，取 $I$ 为一段二倍区间。于是
+\[
+ \#\{z\in I,\ n-W<zq\le n:
+      P^-(z)>P,\ \nu(q)\ge r\}
+ \ll\frac{W}{\ln P}u^{-I(c)/2}+m^{0.96}. \tag{11}
+\]
+证明时左侧的 $z$ 用 \rf{I5} 的偶数阶容斥上界，主项因子 $O(1/\ln P)$。$q$ 的条件分两种。
+
+\hd{计重与不计重}
+若 $q$ 有 $p\in\mathcal L$ 的平方因子，逐个用 $b=p^2$，带来的主项因子至多 $O(H^{-20})$。否则 $\nu(q)$ 是不同的指定素因子数。取 $j=\lfloor(c-1)\lambda\rfloor$。以 $j$ 个不同指定素数的积为 $b$，系数 $1/\binom rj$。这样得到 $\nu(q)\ge r$ 的上界，主项因子不超过
+\[
+ \frac{(\lambda+O(\ln\ell))^j}{j!\binom rj}
+ =\exp\{-I(c)\lambda+o(\lambda)\}
+ \le u^{-I(c)/2}.
+\]
+这里取阶乘的对数并使用 $r-j=\lambda+O(1)$。两边所有除数都不超过 $B^{O(\ell)}$，所以 \rf{J3} 的总误差适用。
+
+\hd{为何这个估计够用}
+考虑 \rf{I9} 的任一长腿请求。先讲 $x$，另一个方向对称。在递归节点 $z=dc'$ 上，真实下标为 $x=za$，$a$ 整除该节点的前缀。于是 $v/z=a y t$，任何满足 \rf{J1} 的项必有 $\nu(v/z)\ge r$。这一步只依赖下标，可以在展开孩子之前做。
+
+\pg{J5}{严格线性地取回两个长向量}
+若节点 $z>A$，给零。若 $zP_i\le A$，查 \rf{I9} 的表。否则先检验 $\nu(v/z)\ge r$。失败的节点整段置零，通过的才拆掉 $p_i$ 这一轴。普通组满足 $\Omega(s)\le4K$。故每个真正拆开的节点满足
+\[
+ A/p_i^{4K}<z\le A,\qquad P^-(z)>p_i,\qquad \nu(v/z)\ge r.
+\]
+将 $p_i$ 按 $P\le p_i<P^2$ 分组，$P=2^{2^j}$。对每组 $z$ 只需检查 $O(K\ln P)$ 个二倍区间，且 $z\ge A/B^{8K}=m^{1-o(1)}$。由 (11)，所有组中可能的 $(z,v/z)$ 对合计
+\[
+ O\big(W\ell K u^{-I(c)/2}+m^{0.97}\big)=o(m/\ell^C)
+\]
+对任意固定 $C$ 成立。固定分拆类别和层号，$v,z$ 能恢复 $d$ 和 $c'$，前缀由 $s$ 和层号唯一确定，故不会有多棵子树重复记账。若读第二条腿，按同一办法恢复 $e$。层数、孩子数和每节点筛查费用都只有 $\ell$ 的固定次幂。以 $s$ 为键的短表可预存 $\nu(s/c')$，因为两侧的大素数部分没有 $\mathcal L$ 中的素因子。
+
+\hd{如何恰好施加两个限制}
+前述测试只用于剪枝。取回局部向量后，在 $x=da$ 的槽按 $\nu(s/a)\ge r$ 置零或保留，在 $y=eb$ 的槽按 $\nu(s/b)\ge r$ 操作。这两个条件分别恰为 $\nu(yt)\ge r$ 和 $\nu(xt)\ge r$，按 $s$ 预存两个向量掩码即可。局部小卷积及反向加和依 \rf{I9}--\rf{I10}。对例外项逐个检验两个条件。所有预处理与读写合计 $O(m)$，得到 \rf{J1} 的算法部分。
+
+\pg{J6}{剩下多少个三元组}
+以 $\nu(yt)<r$ 为例。取 $\rho=c/2<1$，将指示上界为
+\[
+ \rho^{-r}\rho^{\omega_{\mathcal L}(y)}
+                 \rho^{\omega_{\mathcal L}(t)} .
+\]
+对固定 $t\le T$，在 $[m/T,A]$ 内按 $O(u)$ 个二倍区间统计 $y$，去掉 $x\le A$ 的要求。对 $y$ 的权重用 \rf{I5} 的有权容斥和 (10)。主项乘积至多
+$\exp((\rho-1)\lambda+O(\ln\ell))$。另一方面
+\[
+ \sum_{t\le T}\frac{\rho^{\omega_{\mathcal L}(t)}}t
+ \le \prod_{p\le T}\left(1+\frac{\rho^{[p\in\mathcal L]}}{p-1}\right)
+ \le \exp\big(\rho\lambda+O(\ln\ell)\big).
+\]
+所有 $t$ 的误差仍为 $O(m^{0.97})$。所以两种失败条件的并至多
+\[
+ O\big(W u^{2\rho-c\ln\rho+o(1)}\big)
+ =O_\epsilon\big(Wu^{1+\ln2+\epsilon}\big),
+\]
+最后使用 $c-c\ln(c/2)$ 在 $c=1$ 附近的导数不超过 $\ln2$。
+
+\hd{分母}
+去掉这两个条件后，直接用 (10) 给上界 $O(Wu^2)$。取 $T^{3/4}<t\le T$，
+$m/T^{1/2}<y\le m/T^{1/4}$，则 $x\le n/(ty)\le(1+o(1))m/T^{1/4}<A$，$y<A$。对这段 $y$ 逐段用 (10)，积分为 $\Theta(u)$，再求和 $\sum_t1/t=\Theta(u)$，得下界 $\Omega(Wu^2)$。证毕。
+
+\key{例如 $u=H^{0.55}$ 时，取 $\epsilon$ 和 $\theta$ 足够小，余下的三元组甚至少于 $mH^{0.94}$。这只说明常数位的值能够装得下，逐项保存长地址仍会超支。}
+
+\pg{K1}{只靠现成约数段，有一个真实的障碍}
+仍取 \rf{I1} 的范围，$m\le W\le mH$。考虑任何如下读取方法。它逐个处理 $v$，若要在 $v$ 处取得某个 $f_x$，就从一个已展开的约数向量读出；该向量对应整数 $j\mid v,\ j\le m$，可以同时给出任意多个 $a\mid j$ 处的 $f_a$。称 $(v,j)$ 为一次访问，按不同的对计数。允许它在固定 $v$ 内任意共享。单点读取包含在 $j=x$ 的情形中。
+
+\key{\emphc{约数向量访问下界。} 存在 $\Omega(W\ln u)$ 对 $(v,x)$，每对都至少属于一个实际三元组 $v=xyt$，其中 $x,y\le A,\ t\le T$，并且满足
+\[
+ \nu(yt)<r,\qquad
+ x\mid j,\ j\mid v,\ j\le m \ \Longrightarrow\ j=x .
+\]
+因此即使只剩 \rf{J1} 没有覆盖的部分，上述方法也需要 $\Omega(W\ln u)$ 次访问。$W=m$ 时已经超线性。}
+
+\hd{构造}
+取整数 $\lceil u^{3/4}\rceil\le i\le\lfloor u/8\rfloor$，令
+\[
+ \frac{m}{2^{i+1}}<x\le\frac{m}{2^i},\qquad
+ q=v/x,\qquad Z_i=2^{i+2},\qquad
+ \mathcal P_*=\{p\text{ 素数}:T^{1/2}<p\le T^{3/4}\}.
+\]
+只选 $q$ 满足三个条件。它没有 $\le Z_i$ 的素因子，在 $\mathcal P_*$ 内只有一个不同的素因子 $p$，而且 $\nu(q)<r$。取 $t=p,\ y=q/p$，则 $y\le(1+o(1))m2^{i+1}/\sqrt T<A$。若 $j>x$，则 $j/x$ 是 $q$ 的大于 1 的因子，必大于 $Z_i>m/x$。所以每个构造出的 $x$ 都强制访问自身。
+
+\pg{K2}{把障碍累加到对数对数级}
+\hd{有多少这样的对}
+固定 $p\in\mathcal P_*$，要求 $p\mid q$，并筛去 $\le Z_i$ 的所有素数与 $\mathcal P_*\setminus\{p\}$ 中的素数。用 (10) 取 $t=1$。取连续一奇一偶两个截断阶数 $2\lceil100\ell\rceil-1,2\lceil100\ell\rceil$，主项都在截断误差内给出同一乘积。对 $p$ 求和后条件不重叠。因此暂时不要求 $\nu(q)<r$ 时，对数为
+\[
+ W\ln2\prod_{p'\le Z_i}(1-1/p')
+   \prod_{p'\in\mathcal P_*}(1-1/p')
+   \sum_{p\in\mathcal P_*}\frac1{p-1}
+ +O(WH^{-20}+m^{0.96}).
+\]
+由 Mertens 估计，后三个因子的乘积为 $\Theta(1/i)$，因为
+$\sum_{p\in\mathcal P_*}1/p=\ln(3/2)+o(1)$。
+
+\hd{去掉 $\nu(q)$ 过大的少数位置}
+若 $q$ 有 $p'^2\mid q,\ p'>Z_i,\ p'\le T$，由 (10) 至多损失 $O(W/Z_i+m^{0.96})$ 对。其余位置的 $\nu$ 等于不同素因子数。选择 $j=\lfloor(\ln u)/2\rfloor$，要求 $q$ 含 $j$ 个 $(Z_i,T]$ 中的不同素数，并筛去 $\le Z_i$ 的素数。两组互素，可在同一因子 $q$ 上合并除数条件，除数仍为 $m^{o(1)}$。忽略 $\mathcal P_*$ 的限制，二项矩给出 $\nu(q)\ge r$ 的对数至多
+\[
+ O\left(\frac Wi\cdot
+ \frac{((\ln u)/4+O(1))^j}{r(r-1)\cdots(r-j+1)}
+ +m^{0.96}\right)=o(W/i).
+\]
+分子来自 $\ln(u/(i+2))\le(\ln u)/4$。故每个 $i$ 仍有 $\Omega(W/i)$ 对。各段不相交，求和得到 \rf{K1}。
+
+\pg{K3}{访问下界与算法设计}
+\hd{能否把请求合并得足够少}
+令 $W=m$，$u=\lfloor H^{0.6}\rfloor$。若每个 $v$ 独立收取约数向量的访问费，\rf{K1} 给出 $\Omega(m\ln H)$，即 $\Omega(\sqrt n\log\log n)$。这在允许任意大小的完整约数向量、同一 $v$ 内任意拼接共享的情况下仍然成立。限制向量必须来自小素数幂前缀只会使策略更窄。
+
+考虑以 $x$ 为输入的方向。在 \rf{K1} 的构造中，$q=yt$ 必须有一个位于 $\mathcal P_*$ 的大素因子。该素因子可作为 $t$。于是对应 $f_x$ 的系数在多项式意义下确实没有消失。换成非零系数的退化情形，可以只保留这一组三元组，使每一对 $(v,x)$ 只取一个 $t$。对这些项逐点读取已经会达到下界。反向写回若也必须为每一对 $(v,j)$ 单独操作，结论相同。
+
+\hd{为何还容许线性算法}
+这个限制明确按 $(v,j)$ 收费。它不适用于以下操作。
+\begin{itemize}
+\item 把同一个 $x$ 的贡献先跨越多个 $v$ 合并，只读取一次 $f_x$。
+\item 一个字的不同槽同时搬运多个不同 $v$ 的信息，并在一次字操作中完成。
+\item 不显式产生按 $v$ 排列的向量，直接用不同张量之间的相消来求所需双线性形式。
+\end{itemize}
+还有一点很重要。该访问下界中只要求 $j\mid v$。若算法预存的向量对应的 $j$ 可不整除 $v$，它也不在上述论证范围内。
+
+\key{这一结论解释了 \rf{I10} 的计数为什么难以再压。即便是稀少的余项，完整的局部约数表也不一定能覆盖多个想要的下标。下一步需要考虑怎样在一次搬运中处理多个乘积位置。}
+
+\pg{L1}{窄窗口的展平几乎满秩}
+仍令 $H^\alpha\le u\le H^{1-\delta}$，$A=\lceil m/\lfloor\sqrt H\rfloor\rceil$，$T=2^u$。本章取
+\[
+ m\le W\le m H^{1/2-\beta},\qquad 0<\beta<1/2
+\]
+为整数宽度。记 $B$ 为窗口的 $0,1$ 张量，$B^{\rm good}$ 为额外要求 \rf{J1} 两个计数条件的张量。下文只用整除与计数，不使用 [U]、[F] 或字并行。
+
+\key{\emphc{奇异值定理。} 对 $B,B^{\rm good}$ 中任一张量，以 $x$ 为行、$(y,t)$ 为列作矩阵展平 $M$。在任意域上
+$\rk M=(1-o(1))A$。在实数或复数上，全部奇异值之和满足
+\[
+ \boxed{\ \|M\|_*=(2+o(1))\sqrt{WA\ln T}\ } . \tag{12}
+\]
+交换 $x,y$ 同样成立。对任意固定 $0<\eta<1$，除了 $o(A)$ 个 $x$，在 $\eta A\le x\le A$ 上与该行对应的奇异值为 $(1+o(1))\sqrt{(W/x)\ln T}$。}
+
+\hd{为什么能精确读出奇异值}
+若第 $(y,t)$ 列有非零项，则 $yt>(n-W)/A>W$。所以任意两行没有公共非零列。若该行有 $D_x$ 个 1，则 $MM^*=\operatorname{diag}(D_x)$。在任意域，只要行非空，就能从各行取不同的独占列作为主元。即使某行的项数等于特征的倍数，行本身仍然非零。
+
+\hd{证明的关键}
+令 $q=yt$，每个 $x$ 只观察 $W/x$ 长的一段 $q$。这些段在 $x$ 靠近 $A$ 时短至 $\sqrt H$。若直接平均约数个数的平方，高重数位置会影响估计。先截掉对一阶矩贡献很小的长尾，再计算不同 $q$ 的交叉项。
+
+\pg{L2}{同一短段里的两次整除}
+记 $I_x=((n-W)/x,n/x]$，$L_x=W/x$。固定 $\eta$，以下 $x\in E=[\eta A,A]$。记 $L_0=W/A$，则 $L_x\asymp_\eta L_0$，有 $L_0\gg\sqrt H$。对任意 $k=m^{o(1)}$，数 $I_x$ 中落在某个剩余类 $c_0\bmod k$ 的整数 $q$，并要求 $q+h\in I_x$，其中 $0\le h\ll_\eta H$ 是整数。由 (10) 的同一证明，在 $E$ 的任意子区间 $E'$ 有
+\[
+ \sum_{x\in E'}\#\{q\equiv c_0\bmod k:q,q+h\in I_x\}
+ =\frac1k\int_{E'}(L_x-h)_+\,dx+O_\eta(m^{0.95}).\tag{13}
+\]
+先将 $x$ 限到 $L_x>h$，再把前页所用的两个双曲线端点分别改为
+$(n/x-h-c_0)/k,\ ((n-W)/x-c_0)/k$。常数平移不影响斜率或等分网格的估计。用固定个二倍区间覆盖 $E$ 即可。乘上单调权 $L_x$ 时，分部求和只使误差多出 $O_\eta(H)$ 的因子。
+
+\hd{第一矩}
+令 $F(q)=\sum_{t\le T}[t\mid q]$，$a_T=\sum_{t\le T}1/t=\ln T+O(1)$，
+$U_x=\sum_{q\in I_x}F(q)$。由 (13) 逐个应用 $h=0,k=t$，
+\[
+ \sum_{x\in E}U_x=a_T\int_E L_x\,dx+O(m^{0.96}),\qquad
+ \sum_{x\in E}L_x U_x=a_T\int_E L_x^2\,dx+O(m^{0.96}).
+\]
+这些公式暂时允许 $y>A$。这种放宽将在 \rf{L5} 恢复。
+
+\pg{L3}{先截断一阶矩很小的长尾}
+记 $\lambda=\ln u$，$a=21/10$，$z=a/2=21/20$，
+$J=\lceil a\lambda\rceil$。对 $q$ 仅在 $\Omega(s_T(q))<J$ 时保留 $F(q)$，得到 $F_0(q)$。有
+\[
+ F_0(q)\le 2^J\ll u^{a\ln 2},\qquad a\ln2<3/2 .
+\]
+这里用的是计重素因子。定义非负积性函数 $w$，使
+$w(1)=1,\ w(p^j)=z^j-z^{j-1}$，$j\ge1$。若被截去，$q$ 有一个全部素因子 $\le T$、$\Omega(d_0)=J$ 的约数。由于 $\sum_{d\mid d_0}w(d)=z^J$，故
+\[
+ F(q)-F_0(q)
+ \le z^{-J}\sum_{\substack{t\le T,\ d\mid s_T(q)\\\Omega(d)\le J}}
+                          w(d)[t\mid q].
+\]
+对 $x\in E,q\in I_x$ 求和，按 (13) 使用 $k=\operatorname{lcm}(t,d)$。因为 $d\le T^J=m^{o(1)}$，所有误差之和为 $O(m^{0.96})$。
+
+\hd{主项的欧拉乘积}
+把 $t,d$ 放宽到由 $\le T$ 素数组成的所有整数，归一化的主项因子至多
+\[
+ z^{-J}\prod_{p\le T}
+ \left(\sum_{i,j\ge0}\frac{w(p^j)}{p^{\max(i,j)}}\right)
+ \ll_z z^{-J}\prod_{p\le T}\big(1+(2z-1)/p+O_z(p^{-2})\big)
+ \ll u^{\,2z-1-a\ln z}.
+\]
+素数 2 处也绝对收敛，因为 $z<2$。指数 $2z-1-a\ln z<1$。于是令 $U'_x=\sum_{q\in I_x} F_0(q)$，有
+$\sum_{x\in E}(U_x-U'_x)=o(A L_0 u)$。带权一阶矩损失至多为此量乘以 $O_\eta(L_0)$。
+
+\pg{L4}{交叉项恰好能用均值的平方控制}
+\hd{同一个 $q$}
+展开 $\sum_{x\in E}{U'_x}^2$。相同 $q$ 的项由
+\[
+ \sum_{x\in E}\sum_{q\in I_x}F_0(q)^2
+ \le 2^J\sum_{x\in E}U_x\ll A L_0 u^{1+a\ln2}
+ =o(A L_0^2 u^2)
+\]
+控制。最后一步使用 $u\le H,\ L_0\gg H^{1/2}$ 以及 $a\ln2<3/2$。这就是选取截断高度的原因。
+
+\hd{不同的 $q$}
+放宽回 $F$。令 $q'=q+h,\ h>0$，考虑 $t\mid q,\ t'\mid q+h$，记 $g=\gcd(t,t')$。两式有共同解当且仅当 $g\mid h$，这时解构成一个剩余类，其模数为 $k=tt'/g$。对每个 $x$ 处的积分主项，
+\[
+ 2\sum_{\substack{h\ge1\\g\mid h}}\frac{(L_x-h)_+}{k}
+ \le \frac{2}{kg}\int_0^\infty(L_x-v)_+\,dv
+ =\frac{L_x^2}{tt'} .
+\]
+利用递减函数的右端点和，上式不需估计最大公因数的平均值。对全部 $t,t'$ 求和，用 (13) 得交叉项至多
+$a_T^2\int_E L_x^2\,dx+O(m^{0.96})$。
+
+\hd{均方误差}
+与 \rf{L2} 的带权一阶矩及 \rf{L3} 的尾界合并。记 $\mu_x=L_xa_T$，连续积分换成求和造成的误差只是 $H^{O(1)}$。于是
+\[
+ \sum_{x\in E}(U'_x-\mu_x)^2=o(A L_0^2 u^2),\qquad
+ \sum_{x\in E}|U_x-\mu_x|=o(A L_0u).
+\]
+第二式先对截断部分用 Cauchy 不等式，再加回删掉的尾部。
+
+\pg{L5}{还原截断和两条素因子掩码}
+若 $x\in E$ 且 $y=q/t>A$，则 $t<n/(\eta A^2)=O_\eta(H)$。用 (13) 对这部分 $t$ 求和得到 $O_\eta(W\ell+m^{0.96})=o(Wu)$ 的损失。
+
+对 $B^{\rm good}$，还要去掉 $\nu(yt)<r$ 和 $\nu(xt)<r$。沿用 \rf{J6} 的权 $\rho=c/2$。固定 $t$ 后，将 (10) 的积分区间取为 $x\in E$，不再对全部 $x$ 的二倍区间求和。$\nu(xt)$ 的上界权作用在 $x$ 上，$\nu(yt)$ 的上界权作用在 $y$ 上。两种情况均允许 $y>A$ 来估计损失。由于 $\int_Edx/x=O_\eta(1)$，两个条件失败的项合计至多
+\[
+ O_\eta\big(W u^{\,c-1-c\ln(c/2)+o(1)}+m^{0.97}\big)=o(Wu).
+\]
+这一步不能直接用全窗口失败总数来估计最后一段行。
+
+\hd{核范数}
+由此两种张量的实际行计数 $D_x$ 均满足
+$\sum_{x\in E}|D_x-\mu_x|=o(A L_0u)$。Markov 不等式给出 \rf{L1} 的逐行结论，对全体行再令 $\eta\downarrow0$ 得秩。用 $|\sqrt s-\sqrt t|\le\sqrt{|s-t|}$ 及 Cauchy 不等式，
+\[
+ \sum_{x\in E}\sqrt{D_x}
+ =(2-2\sqrt\eta+o(1))\sqrt{WA\ln T}.
+\]
+其余 $x$ 中，$x\le m/T$ 时没有贡献。对更大的每段 $X\le x<2X$，用 (10) 对所有 $t\le T$ 求和得 $\sum D_x\ll W u$，故该段至多贡献 $O(\sqrt{XWu})$。总和 $O(\sqrt{\eta A W u})$。先令 $H\to\infty$ 再令 $\eta\downarrow0$，得到 (12)。
+
+\pg{L6}{把奇异值定理推到一个固定幂}
+在 \rf{L1} 的完整窗口 $B$ 上，可把 $H^{1-\delta}$ 的上限放宽到 $H/2000$。更一般地可取
+$2^{H^\alpha}\le T\le m^{1/1000}$。以下取 $u=\log_2 T$，并说明需要调整的地方。
+
+\hd{计数误差仍有余量}
+在 (13) 中允许 $m^{0.998}\le x\le m$ 的二倍区间，$k\le m^{0.004}$，$0\le h\le H^{O(1)}$。相位的二阶导数介于常数乘 $m^{-1.004}$ 和常数乘 $m^{-0.994}$ 之间。斜率绝对值至多 $O(m^{0.004})$。因此 \rf{J2} 的网格误差仍为 $O(1/k')$，这里 $k'\le m^{1/6}$ 指斜率逼近的分母。坏斜率总长至多 $m^{-1/12+0.004+o(1)}$，换回横轴损失至多 $O(m^{1.004})$。计入整块尾数后 (13) 的 $O(m^{0.95})$ 仍够。只要取 $h\le H^{O(1)}$ 逐项相加，所有 $t,t'\le T$ 的误差仍为 $O(m^{0.96})$。小 $x$ 行的上界只用 $h=0$。
+
+\hd{很小与其余素因子}
+置 $Y=2^{u/\ell^3}$。先删 $\Omega(s_Y(q))\ge\lceil2.05\ln u\rceil$ 的项。
+按 \rf{L3} 取 $z=2.05/2$，这次见证 $d\le Y^{O(\ln u)}=m^{o(1)}$。$Y$ 以内的欧拉因子不变，$Y<p\le T$ 的因子改成 $(1-1/p)^{-1}$，不会变大。仍有严格的一阶矩节省。
+
+对 $p>T$ 不必检查，因 $F(q)$ 所计的任何 $t\le T$ 都不含这些素数。下一页只须控制 $Y<p\le T$。
+
+\pg{L7}{控制较大素数的加权重数}
+仍用 $F(q)$ 为权。对每个 $Y<p\le T$ 和 $j=1,2$，
+\[
+ \sum_{t\le T}\frac1{\operatorname{lcm}(t,p^j)}
+ \le\frac{j+1}{p^j}a_T.
+\]
+事实上按 $v_p(t)=0,\ldots,j-1$ 和 $p^j\mid t$ 分组，每组至多贡献 $a_T/p^j$。将 (13) 对这些条件求和，模数至多 $T^3$。因此带 $p^2$ 的项的加权总损失为 $O(Wu/Y+m^{0.96})$。对 $p$ 的一次幂求和，
+\[
+ \sum_{x\in E}\sum_{q\in I_x}F(q)\,\omega_{(Y,T]}(q)
+ \ll_\eta Wu(1+\ln\ell)+m^{0.96}.
+\]
+删掉计数超过 $0.04\ln u$ 的项，一阶矩损失仍是 $o(Wu)$。其余位置满足 $\Omega(s_T(q))<2.1\ln u+1$，可以使用 \rf{L4} 的对角估计。其余证明不变。
+
+\hd{最靠近线性判据的矩阵}
+固定 $0<\delta_0\le1/1000,\ 0<\alpha<1/2$，取
+\[
+ T=\lfloor m^{\delta_0}\rfloor,\quad
+ 2^{\lfloor H^\alpha\rfloor}<t\le T,\qquad T<x,y\le A .
+\]
+去掉最小的 $t$ 只损失 $O_\eta(WH^\alpha+m^{0.96})=o(W\ln T)$ 的末段第一矩。$x,y>T$ 由乘积下界自动保证。故式 (12) 与秩结论仍成立。在 $W=m\lceil H^\theta\rceil$、固定 $0<\theta<1/2$ 时，
+\[
+ \|M\|_*=(2\sqrt{\delta_0\ln2}+o(1))\,m H^{1/4+\theta/2}.
+\]
+这是阶段报告 G3 所列的无标签窗口本身，与前轮对更宽窗口的结论适用范围不同。
+
+\pg{L8}{任意域的刚性曲线}
+对一张矩阵 $M$，令 $\mathcal R_M(r_0)$ 表示将其秩降至不超过 $r_0$ 所需改动的最少元素数。允许任意选位置、任意改值。记行重从大到小为 $D_{(1)},\ldots,D_{(A)}$。
+
+\key{\emphc{刚性。} 对本章的长腿展平，在任意域上精确有
+\[
+ \mathcal R_M(r_0)=\sum_{j>r_0}D_{(j)}.
+\]
+特别地，对固定 $0<\rho<1$，
+\[
+ \mathcal R_M(\lfloor\rho A\rfloor)
+ =(1+o(1)) W\ln T\,\ln(1/\rho). \tag{14}
+\]
+在实数和复数上，这还等于秩限制下最小的 Frobenius 误差平方，按精确式理解。}
+
+\hd{证明}
+保留最重的 $r_0$ 行，清空其余行即可得到上界。反之，每个原始非零列只含一个 1。若超过 $r_0$ 个不同的单位列向量中各有一份未经改动的副本，秩就会超过 $r_0$。故余下每种单位向量的全部副本都要改，每列至少一项。平方误差结论由奇异值直接得到，亦可将所有列正交投影到同一个 $r_0$ 维子空间验证。
+
+把 $\eta A\le x\le A$ 的行重换成 $\mu_x=(W/x)\ln T$。由 \rf{L5}，最小若干项的和最多改变 $o(W\ln T)$。为给出 (14) 的下界，允许前 $\eta A$ 行全为零。在余下行至少仍要删 $A-\lfloor\rho A\rfloor-\eta A-O(1)$ 行，取最小者得到主项 $W\ln T\ln(1/(\rho+\eta))$。上界直接删去 $x>\lfloor\rho A\rfloor$。先取极限再令 $\eta\downarrow0$。
+
+同样的式子适用于 \rf{L7} 的两端截断。这里沿用每种张量已经证明的一阶绝对误差。
+
+\pg{L9}{秩降一个大因子时的代价}
+本页先取完整窗口 $B$，$\exp(H^\alpha)\le T\le m^{1/1000}$，指数下限也可乘固定的正常数。记
+\[
+ C_*=\frac{n}{A^2},\quad V=\ln(T/C_*),\quad s=\ln(A/r_0),
+ \qquad 1\le r_0\le A.
+\]
+对所有行 $x>r_0$，记其中的非零元数为 $N(r_0)$。有
+\[
+ N(r_0)= W(Vd-d^2/2)+O(W),\qquad d=\min(s,V). \tag{15}
+\]
+特别地整张矩阵的非零元个数为 $WV^2/2+O(W)$。
+
+\hd{计数}
+固定 $t$，取 $x>r_0,\ x\ge n/(At)$，此时 $y\le A$ 自动满足。另一段可能的 $x$ 限在 $((n-W)/(At),n/(At))$，一共 $O(1+W/(At))$ 个，每个至多配一个 $y$，因为 $ytx>n-W$ 且 $y\le A$ 蕴含 $xt>W$。对所有 $t$ 累加这些余项为 $o(W)$。对主体按 (13) 取 $k=t$，在 $O(H)$ 个二倍区间上使用 \rf{L6} 的一致误差。结果为
+\[
+ W\sum_{C_*<t\le T}\frac{\min(s,\ln(t/C_*))}{t}+o(W).
+\]
+被积函数先增后降或只降，上和与下和之差 $O(1/C_*)$。改成积分得到 (15)。
+
+\hd{减少到长腿一小部分的秩}
+对固定 $0<\rho<1$，取 $r_0=\lfloor A\exp(-\rho V)\rfloor$。下一页证明
+\[
+ \boxed{\ \mathcal R_M(r_0)=(\rho-\rho^2/2+o(1))\,W V^2\ } . \tag{16}
+\]
+因此，要将秩压到这个水平，即使允许任意改变主元外的系数，也必须改动全体非零元数量的 $2\rho-\rho^2+o(1)$ 倍。
+
+\pg{L10}{最重的行能在尾部挽回多少}
+对 $r_0\le X\le A$，令 $x$ 在 $[X,2X)\cap[1,A]$ 内。用未截断的 $F$ 估计 $\sum D_x^2$。在 (13) 中允许 $h\le W/r_0+1\le m^{0.002}$，因为它只影响常数平移。所有 $t,t',h$ 的误差合计 $O(m^{0.96})$。按 \rf{L4} 处理不同 $q$ 的项。对相同 $q$，其主项的倒数和为
+\[
+ \sum_{t,t'\le T}\frac{1}{\operatorname{lcm}(t,t')}
+ \le \sum_{g\le T}\frac1g\left(\sum_{a\le T/g}\frac1a\right)^2
+ \ll u^3.
+\]
+这里按 $g=\gcd(t,t')$ 分拆，随后放宽剩余因子的互素条件。因此
+\[
+ \sum_{X\le x<2X,\ x\le A}D_x^2
+ \ll W u^3+W^2 u^2/X. \tag{17}
+\]
+
+若保留任意 $r_0$ 行，落在 $x>r_0$ 中的保留项数至多为
+\[
+ O\left(\sqrt{r_0\left(HW u^3+W^2u^2/r_0\right)}\right)
+ =O(Wu).
+\]
+其中先按二倍区间加和，再对所保留行用 Cauchy 不等式。最后一步由
+$r_0/W\ll\exp(-\rho V)$ 和 $V\gg H^\alpha$。因而
+$N(r_0)-O(Wu)\le\mathcal R_M(r_0)\le N(r_0)$，证得 (16)。
+
+\hd{两种删减}
+在 \rf{J1} 适用范围，删去整个余项只改变 $o(WV^2)$ 个位置，故 (16) 对 $B^{\rm good}$ 也成立。在 \rf{L7} 的固定幂范围，取下界 $t>2^{\lfloor H^\alpha\rfloor}$ 也只会损失 $O(WH^{2\alpha})=o(WV^2)$。任意改动 $s'$ 个位置最多使刚性改变 $s'$。
+
+\pg{L11}{对带符号分解能说到哪一步}
+在任意域，若长腿展平有一个任意低秩部分 $P$ 加上秩一张量之和
+\[
+ M=P+\sum_{j=1}^s a_j(b_j\otimes c_j)^\top,\qquad \rk P\le r_0 ,
+\]
+则必有
+\[
+ \sum_{j=1}^s |\supp b_j|\,|\supp c_j|\ge\mathcal R_M(r_0).
+\]
+事实上，右边是降秩所需改变的元素数。在本矩阵中也等于必须改变的\emphc{列数}，由 \rf{L8} 同一证明即得。每项只能触及上述乘积那么多列。故可以允许一大批在 $x$ 方向共享低维子空间的任意稠密计算，余项仍有 (14) 或 (16) 的覆盖要求。
+
+\hd{实数和复数上的定量版}
+将 $P$ 从秩限制改成任意误差，假设 $\|P\|_{\rm F}=o(\sqrt{W\ln T})$。因为行数是 $A$，有 $\|P\|_*\le\sqrt A\|P\|_{\rm F}$。每项对核范数的贡献至多为三个向量欧氏范数之积。若改用稀疏误差并仅知它落在 $o(W\ln T)$ 列上，数值可无界，先投影掉这些列。原 $M$ 在被删列上总共只有 $o(W\ln T)$ 个 1，投影使各向量范数不增，结论仍成立。两种误差都给出
+\[
+ \sum_{j=1}^s\|a_j\|_2\|b_j\|_2\|c_j\|_2
+ \ge(2-o(1))\sqrt{WA\ln T}.
+\]
+例如在 \rf{L7} 的情形，若每项三个范数的乘积有统一常数上界，则项数至少为 $\Omega(mH^{1/4+\theta/2})$。
+
+\rmk{范围。} 任意域的一次算术乘法可以涉及很长的向量，整数和有限域的字算法还可以合并 多个槽。以上覆盖量、核范数和刚性均不能直接认作一般乘法门或字操作的次数。
+
+\pg{M1}{越过短下标指数二分之一}
+从现在开始固定有理数
+\[
+ \frac12<\gamma<\frac1{1+\ln2}=0.590616\ldots,\qquad
+ u=\lfloor H^\gamma\rfloor,\quad T=2^u.
+\]
+我们仍按标准 $\Theta(H)$ 位的确定性 word RAM 计费，模数 $b\ge2$ 固定，所有预处理计入时间。
+
+\key{\emphc{短下标定理，研究稿。} 假设窄矩阵乘法 [U] 的紧凑字上界。存在固定 $\theta>0$，令 $W=m\lceil H^\theta\rceil$。则下列\emphc{完整窗口}在任意输出方向均可用 $O(m)$ 字时间精确求值。
+\[
+    x,y\le A,\qquad t\le T,\qquad n-W<xyt\le n.
+\]
+这里包含 \rf{J1} 的全部余项。结合 [F] 的固定基数上界及配套论文中的分层变换，原始阈值张量中最小下标不超过 $T$ 的全部贡献亦可用 $O(m)$ 字时间精确求值。}
+
+\hd{证明的分工}
+沿用 \rf{I1} 的大素数分拆，但把筛选区间调整得靠近 $T$。大多数局部请求依旧可以逐一列出。越界向量有两种。若一个商含有很多小素因子，仍逐一处理。其余商虽然多，每个商要送的数据却短。把不同乘积处的这些商排在相邻位置，就能让一个字运送多个乘积的数据。
+
+运输成本分成两部分。一部分决定各条数据在每一层向哪里走。另一部分真正搬动对应的输入值。前者只取决于乘积和素因子，可以提前用周期叠加合并。后者允许多个值在一个字内按照事先确定的规则排放。这两部分以及所有碰撞的修复都必须计入。
+
+\rmk{结论的范围。} $\gamma$ 是固定数。本章没有证明可以取端点，也没有用这个结果覆盖所有 $\min(x,y,t)=m^{o(1)}$ 的情形。
+
+\pg{M2}{把参数一次固定}
+取有理数 $\gamma<g<1/(1+\ln2)$，$\xi=(g-\gamma)/4$。在 I 章中改用
+\[
+ Z=2^{u H^\xi},\quad J=2^{u H^{2\xi}},\quad B=2^{u H^{3\xi}},
+ \qquad K=10^5\ell .
+\]
+指数照旧向下取整。有 $K\log B=o(H^g)$。选择有理数 $\nu_0$ 和 $1<c_0<3/2$ 使
+\[
+ g\ln2<c_0g\ln2<\nu_0<1-g.
+\]
+固定足够小的有理数 $\sigma,\theta>0$，使
+\begin{align*}
+ &\theta+10\sigma<\min\{1-g-\nu_0,\ 1.2-2g,\ 0.05\},\\
+ &\theta<\min\{\xi/100,\ \gamma I(c_0)/4\},
+ \qquad I(c_0)=c_0\ln c_0-c_0+1.
+\end{align*}
+全部右端都严格为正。取 $D_0=\lfloor H^{\nu_0}\rfloor$，$C=\lceil H^\sigma\rceil$。下文 $H^{o(1)}$ 可以包含任意固定次幂的 $\ell$。查表键长 $o(H)$、逐键生成时间 $m^{o(1)}$ 的表，其总生成时间也为 $m^{o(1)}$。
+
+\hd{重新核对 I 章}
+原来 $\mathcal P,\mathcal Q$ 的素数倒数和都改为 $\xi\ln H+O(1)$，\rf{I4} 改取 $L=\xi\ln H$。所以 (8) 的节省可写成 $H^{-\xi/40}$，(9) 的命中比例为 $O(H^{-\xi/15})$。两者均足以吸收 $H^\theta\ell^{O(1)}$。$Z^{O(\ell)}=J^{o(1)}$ 和 $B^{O(\ell)}=m^{o(1)}$ 保持不变。体积变为
+\[
+ \mathcal V\ll WK\log B+m=o(mH/\ell^j)\quad(j\text{ 固定}).
+\]
+因此仍只需解决 \rf{I10} 的请求。
+
+\pg{M3}{一行同时代表许多乘积}
+在 \rf{I10} 的越界访问中，一个节点由 $(v,z,P_i)$ 指定，$z=dc'$ 或 $ec'$，$P_i$ 为当前前缀，$v=zq$。有
+\[
+ z\le A<zP_i,\qquad P_i\le p_i^{4K},\qquad P^-(z)>p_i .
+\]
+原来的前缀表分别对 $s_T(v)$ 或 $s_B(v)$ 构造。由于 $z$ 没有 $\le p_i$ 的素因子，$P_i$ 也是 $s_B(q)$ 的一个完整前缀。
+
+\hd{行的范围}
+分组号为 $a=\lfloor\log_2(A/z)\rfloor$，置 $L=2^{a+1}$。只建立这些行
+\[
+ 0\le a\le a_*=\lceil4K\log_2 B\rceil,\quad
+ A/2^{a+1}<z\le A/2^a,\qquad P^-(z)>2^{\lfloor a/(8K)\rfloor}.
+ \tag{18}
+\]
+真实越界节点一定在内。令
+\[
+ \Delta=32 L\lceil W/A\rceil,\qquad
+ Q_z=\lfloor(n-W)/z\rfloor+e_z,\quad -8\le e_z\le0 .
+\]
+具体的 $Q_z$ 在 \rf{N2} 统一选择。每行留出 $q=Q_z+i,\ 0\le i<\Delta$。它包括本行的全部窗口位置，多留出的槽只涉及 $n-O(W)<zq<n+O(W)$。对这些槽也能用 \rf{H5} 对加宽后的窗口预处理。
+
+\hd{总量}
+所有 (18) 中的 $z$ 都是 $m^{1-o(1)}$。用 \rf{I5} 的粗糙数估计逐组相加得
+\[
+ \sum_{z\text{ 入选}}L\ll A\ell^{O(1)},\qquad
+ \sum_{z\text{ 入选}}\Delta\ll W\ell^{O(1)} .\tag{19}
+\]
+具体地，第 $a$ 组的行数为 $O((A/2^a)\min(1,K/(a+1)))$。
+
+\pg{M4}{长记录的节点还是直接做}
+把商 $q$ 称为短记录，若
+\[
+ s=s_B(q),\qquad \Omega(s)\le K,\qquad \tau(s)\le D_0 .
+\]
+这是对商的要求，不是对 $v$ 的要求。若 $q$ 为短记录，它的每个约数也为短记录。对每个入选 $(z,q)$，短记录只需保存
+\[
+ F_z(q)=\left(\left(f_{zd}\,[zd\le A]\right)_{d\mid P_i}\right)_
+ {\,i:\ p_i<P^-(z)}
+\]
+以及空前缀，其中 $P_i$ 为 $s$ 的完整前缀。每个向量单独占一段，全部段总宽度 $H^{\nu_0+o(1)}$ 位，位置由 $s$ 的指数列表决定。只要求在真正的窗口上正确，额外槽允许填充。每条输入掩码单独应用，取相同的布置。
+
+\hd{非短记录能有多少}
+对 $E_0$ 为 (18) 中同一个二倍区间，写 $P=2^{\lfloor a/(8K)\rfloor}$。有
+\[
+ \#\{(z,q):z\in E_0,\ P^-(z)>P,\ n-W<zq\le n,\ q\text{ 非短}\}
+ \ll \frac{W H^{-\gamma I(c_0)/2}}{1+\ln P}+m^{0.96} .\tag{20}
+\]
+事实上非短时 $\Omega(s_B(q))\ge j=\lceil c_0\ln\log_2 B\rceil$，由 $\tau(s)\le2^{\Omega(s)}$ 和 \rf{M2} 即得。用 \rf{L3} 的非负权 $w$，把参数改为 $c_0$。以 $c_0^{-j}\sum_{d\mid s_B(q),\ \Omega(d)\le j}w(d)$ 为上界。归一化主项因子至多
+\[
+ c_0^{-j}\prod_{p\le B}(1+(c_0-1)/p+O(p^{-2}))
+ \ll(\log_2 B)^{-I(c_0)}.
+\]
+同时给 $z$ 加上粗糙数筛，(10) 即得 (20)。
+
+\pg{M5}{只有两类批量取值}
+对 (20) 求和得 $o(m/\ell^j)$ 个非短记录，对任何固定 $j$ 都成立。按 \rf{J5} 的唯一性，非短越界节点可以逐个拆。每个孩子或整段取得，或继续递归，或到达已存好的短记录。对给定节点可由 $s_B(v)$ 除以 $s_B(z)$ 判别类别，后者用 $\le A$ 的线性筛递推。若 $\Omega(s_B(v))>4K$，在 I 章可先对这一类全部直接处理，计数正是 \rf{I8} 的第二种异常估计。余下的单次筛查花 $\ell^{O(1)}$ 也够。
+
+\hd{递推构造短记录行}
+按 $a$ 递增，也就是从较大的 $z$ 开始。对固定的行和短记录 $q$，令 $P_*(q)$ 为 $s_B(q)$ 的升序计重素数串中积不超过 $L$ 的最长前缀积。这里\emphc{逐个素数}取，允许在一条素数幂中间停下，也允许含有 $z$ 的素因子。先取整条向量
+\[
+          V_{z,P_*}=(f_{zd}[zd\le A])_{d\mid P_*}.
+\]
+它给出所有 $P_i\le L$ 的所需前缀。若 $P_i>L,\ p_i<P^-(z)$，则 $p_i>2^{a/(4K)}$，按 $p_i$ 的指数分成孩子。指数为 0 的孩子就是同一记录的前一个前缀。指数为 $j>0$ 时，令 $d=p_i^j$，$z'=zd$。若 $z'>A$ 给零。否则取
+\[
+                        F_{z'}(q/d)
+\]
+中的第 $i-1$ 段。$z'$ 的最小素因子就是 $p_i$，$q/d$ 在此素数之前的前缀不变。$z'$ 所在组号严格小于 $a$，并且它满足 (18)，所以该值已经可用。
+
+\key{每个商只需按 $P_*$ 拷贝一条基础向量，并按素数幂 $d\mid q$ 从较早的行取回若干记录。若已取得这些内容，所有前缀的拼接都能在一次短表内完成。}
+
+\pg{M6}{准备可重复使用的源数据}
+\hd{第一类，任意合数开头的向量}
+预存 $V_{z,P}$，$1\le P\le L,\ \tau(P)\le D_0$。按 $P$ 递增。除 $P$ 本身外，每个约数都整除某个 $P/p$，其中 $p$ 是 $P$ 的素因子。选最小的可用 $p$，从相应 $V_{z,P/p}$ 按掩码复制到确定的槽。另外填入 $f_{zP}$ 或零。每种 $P$ 的布局规则可事先算好，向量很短，拼接只用 $\ell^{O(1)}$ 字时间。由 (19)，即使每个表项单独存一字，准备也只花 $O(A\ell^{O(1)})=o(m)$。这里没有要求 $P$ 是 $zP$ 的完整前缀。
+
+\hd{第二类，来自子行的记录}
+为每个素数幂 $d\le L$，分配一段 $\lceil\Delta/d\rceil$ 个位置。第 $b'$ 个位置从 $zd$ 行取商
+\[
+                      q'=\lceil Q_z/d\rceil+b',\qquad
+                      0\le b'<\lceil\Delta/d\rceil .
+\]
+只复制已经生成的、$zd\le A$ 且 $d$ 的底数小于 $P^-(z)$ 的子行，段首和尾部裁到子行范围，空位填零。对于 $i$ 满足 $d\mid Q_z+i$，必有
+\[
+          (Q_z+i)/d=\lceil Q_z/d\rceil+\lfloor i/d\rfloor .
+\]
+因而源位置是 $(d,\lfloor i/d\rfloor)$，只由 $d,i$ 决定。每行所有这些段的长度和为 $O(\Delta\ell)$。准备时按连续段整字复制，每段另加常数个字处理对齐，段数至多 $L$。记录在所有行都可补到同一宽度。
+
+\hd{转置}
+同一源位置若多次被请求，反向时把请求值相加。基础表按逆序把每个非末槽还给唯一来源。来自子行的段按连续地址做逐槽相加。所有选择都不依赖实际输入值。
+
+\pg{M7}{如何限制一个源位置的重复次数}
+第二类源不会被同一行的两个商同时请求。同一 $d$ 和 $\lfloor i/d\rfloor$ 中至多一个 $i$ 使 $Q_z+i$ 被 $d$ 整除。第一类则必须按可能的重复数准备副本。
+
+\hd{前缀的出现次数}
+固定 $P\le L$。若 $P_*(q)=P$，则 $q/P$ 不含任何 $\le\min(B,L/P)$ 的素因子。否则升序计重选取时还能再取一个素数。即使 $P$ 已含有这个素数也一样。故在任一段 $\Delta$ 个连续正整数中，出现次数至多为
+\[
+ C_P=\left\lceil\frac{C_1\ell^2\,\Delta}
+                    {P(1+\lfloor\log_2(L/P)\rfloor)}\right\rceil ,
+ \qquad \sum_{P\le L} C_P\ll\Delta\ell^{O(1)} .\tag{21}
+\]
+$C_1$ 取足够大的固定整数，总和按 $L/P$ 的二倍区间计算。
+
+证明时在长度 $D=\Delta/P$ 的商区间中筛去
+$\le Z'=\min(B,L/P,D^{1/(1000\ell)})$ 的素数。若 $\log_2(L/P)\le\ell^2$，平凡界已够。否则 $\log_2 Z'\gg\log_2(L/P)/\ell$，由 \rf{I5} 的偶数阶容斥，主项至多 $O(D/\ln Z')$，截断尾至多 $O(DH^{-20})$。取整损失至多 $(Z')^{2\lceil100\ell\rceil}\le D^{1/3}$。这给出 (21)，与区间起点无关。证明也适用于任意大的正起点。
+
+\hd{实际放置}
+第一类源的每条向量放 $C_P$ 份，连续复制的开销按紧凑位数再加每个 $P$ 一字。每次请求的副本号在 \rf{O2} 中确定。第二类各取一份。于是两类源长度、每行请求数均为 $\Delta\ell^{O(1)}$。
+
+\pg{N1}{把多行相位拆成可相加的两半}
+本章证明如何生成依赖于 $s_B(Q_z+i)$ 的短字段。每个 $a$ 组先不限定粗糙性，暂看 (18) 中的整个整数区间。它的长度为 $m^{1-o(1)}$。对 $a\le H^{3/10}$，令 $G=1$；对其余组，取 $G=\lceil H^{1/5}\rceil$。把行号 $z$ 每 $G$ 个相邻整数排成一束。
+
+\hd{希望得到的操作}
+给每个 $0\le i<\Delta$ 指定一个 $b_0$ 位函数 $h_i$，参数为 $s_B(q)$。要在每条入选行上生成
+\[
+                 Y(z)=\sum_{i=0}^{\Delta-1}h_i(s_B(Q_z+i))
+                         \pmod {2^{b_0}}. \tag{22}
+\]
+允许指定任意一部分 $i$ 的函数恒为 0。我们只在 $\Omega(s_B(q))\le K$ 时要求指定值，其余按零处理。所用 $b_0=o(H)$。小参数上的函数表可用 $m^{o(1)}$ 时间生成。既可给每个 $i$ 单独求一个标签，也可以在一个位置汇总来自多个 $i$ 的搬运信息。
+
+\hd{一束只留一行的条件}
+对 $G>1$，置 $Z_0=2^{\lfloor a/(16K)\rfloor}$。入选行没有 $\le Z_0$ 的素因子。把
+\[
+ W_0(z)=
+ \sum_{\substack{d\mid z,\ p\mid d\Rightarrow p\le Z_0\\
+                  \omega(d)\le 2\lceil100\ell\rceil}}\mu(d)
+\]
+作为该行的系数，$\mu$ 为 Möbius 函数。若 $z$ 所含不同的 $\le Z_0$ 素数至多为截断阶数，此系数精确等于粗糙数指示。故一束中只要没有超阶行且恰有一行不含这些素数，求带权和就能返回那一行的结果。$G=1$ 时直接取 $W_0=1$。
+
+\pg{N2}{同时筛行号与商的余数}
+将每 $R_0^2$ 束排成一个方阵，取 $R_0=\lfloor m^{1/10}\rfloor$。末段补齐。以该段初始行号 $z_0$ 为基准，令
+\[
+ z=z_0+G(R_0 j+k)+t',\qquad
+ 0\le j,k<R_0,\quad 0\le t'<G .
+\]
+取 $U=n-W,\ \lambda=U/z_0^2$，定义
+\[
+ Q_z=\lfloor U/z_0\rfloor+
+      \lfloor-\lambda G R_0 j\rfloor+\lfloor-\lambda(Gk+t')\rfloor.
+\]
+因为
+$U/z-U/z_0+\lambda(z-z_0)=U(z-z_0)^2/(z_0^2z)=o(1)$，
+这就是 \rf{M3} 允许的起点。两个负数分别下取整，避免了在矩阵里额外判断小数进位。所有值可用固定字数的有理运算算出。
+
+\hd{双周期叠加}
+设要计算下式在每一束上的值，其中 $c,d$ 及其总项数均为 $m^{o(1)}$，
+\[
+       \sum_{0\le t'<G}\ \sum_{c,d}
+         h_{c,d,t'}(z\bmod c,Q_z\bmod d)\pmod{2^{b_0}} .
+\]
+两个剩余类都写成只依赖 $j$ 与只依赖 $(k,t')$ 两部分之和。与 \rf{H1} 相同，内层下标取 $(t',c,d,r_c,r_d)$。左矩阵指示两项的行部分等于 $(r_c,r_d)$，右矩阵把两余数加上列部分并查询表。内边为 $m^{o(1)}$，外边为 $R_0$，故 [U] 的固定间隙条件充分满足。建矩阵、相位表和所有常数只需 $m^{1/10+o(1)}$ 字时间。一次乘积的总时间为
+\[
+             O(R_0^2 b_0/H).
+\]
+这是因为 $\log R_0=\Theta(H)$。在长度为 $m^{o(1)}$ 的小块上直接宣称同样的打包率会缺少这条理由。
+
+\pg{N3}{不能合并的行改成直接处理}
+对 $G>1$，若同一束中有至少两行不含 $\le Z_0$ 的素因子，或有一行超过 \rf{N1} 的截断阶数，该束内所有入选行改用逐商算法。记组内原始行数为 $M_a\asymp A/2^a$。
+
+\hd{多行同时存活}
+相距 $1\le h<G$ 的两个存活整数，均不含 $(G,Z_0]$ 内的素因子。对该区间每个素数须避开两个不同剩余类。用 \rf{I5} 的相同展开，每个素数的归一化排除量改成 $2/p$，截断尾仍为 $O(H^{-20})$。所有取整误差为 $Z_0^{O(\ell)}=m^{o(1)}$。因此这类行的总数至多
+\[
+ O\left(M_aG\left((\ln G/\ln Z_0)^2+H^{-20}\right)+m^{o(1)}\right).
+\]
+这里按有序相邻对计数。每个聚集的存活行至少被计一次，无须再乘 $G$。
+
+\hd{超阶}
+若有至少 $j=2\lceil100\ell\rceil+1$ 个不同小素数整除，取其任意 $j$ 个的积作见证。总数由 $M_a(\sum_{p\le Z_0}1/p)^j/j!+m^{o(1)}$ 控制，至多 $O(M_aH^{-20}+m^{o(1)})$。即使整束最多多付 $G$ 行，仍在上界内。
+
+\hd{直接处理的总槽数}
+因 $M_a\Delta\asymp W$，所有例外行的槽数和至多
+\[
+ O\left(W H^{1/5}\ell^{O(1)}
+           \sum_{a>H^{3/10}}a^{-2}+W H^{-18}+m^{o(1)}\right)
+ =O(W H^{-1/10}\ell^{O(1)}+m^{o(1)}).
+\]
+这允许每个槽付 $\ell^{O(1)}$。所有行的分类可用 $\le A$ 的素因子清单在 $O(A\ell)$ 时间完成。末束未占满时直接处理，所有这样的槽合计 $m^{o(1)}$。
+
+\pg{N4}{用周期叠加产生任意短字段}
+对式 (22) 的函数，记 $\widehat h_i=h_i*\mu$ 为按正整数除数定义的 Möbius 变换。取所有 $\Omega(d)\le K$、素因子均 $\le B$ 的 $d$。当 $\Omega(s_B(q))\le K$ 时，
+\[
+ h_i(s_B(Q_z+i))=\sum_{d\mid Q_z+i}\widehat h_i(d),
+ \qquad q=Q_z+i,
+\]
+右侧只对上述 $d$ 求和。将 $\sum_i$ 移到外面或里面都可以。对每个 $d$，先制表
+\[
+       A_d(r)=\sum_{\substack{0\le i<\Delta\\ i\equiv-r\pmod d}}\widehat h_i(d).
+\]
+因此，乘上 \rf{N1} 的 $W_0(z)$ 后，结果正是 \rf{N2} 的双周期叠加。所有函数的自变量至多 $B^K=m^{o(1)}$。预先枚举 $(i,d)$ 以及模数对的任何固定次多项式开销都为 $m^{o(1)}$。
+
+\hd{怎样找到未满足截断的商}
+另用一组周期表，按所有 $p\le B$ 和 $1\le j\le K+1$ 同时加上 $[p^j\mid Q_z+i]$。总位宽只需 $O(\ell)$，因为商为 $m^{1+o(1)}$，真实计重数小于 $2H+O(1)$。与 $K$ 比较就能精确找出超阶商。按字检测、提取标记，将额外逐项操作留给超阶处。
+
+一次求和 (22) 的费用是 $O((M_a/G)b_0/H)$ 加各段准备费。若一个输出字段是单个 $i$ 的信息，可以在 (22) 中把别的函数置零。需要许多字段时对每个字段分别相乘，生成的矩形再换轴，按行取出所需部分。换轴和超阶修正的实际费用在 \rf{N5}、\rf{P1} 计入。
+
+\pg{N5}{一次超阶修正究竟要改多少位置}
+对 $\Omega(s)>K$ 的 $s=s_B(q)$，式 (22) 指定的真实值为零。需要在已生成的所有字段中扣去
+\[
+ \sum_{\substack{d\mid s\\\Omega(d)\le K}}\widehat h_i(d)
+   =\sum_{\substack{e\mid s\\\Omega(e)\le K}} h_i(e)
+              \sum_{j=0}^{K-\Omega(e)}(-1)^j\binom{\omega(s/e)}j . \tag{23}
+\]
+右边由展开 Möbius 变换得到。对每个 $e$，只须沿该输入在假设 $s=e$ 时触及的地址进行扣除。下章的构造中，每个 $(i,e)$ 只产生 $\ell^{O(1)}$ 条路径，每条在每层只进入一个位置。因而全部非零贡献可在 $H$ 的小次多项式时间内指出。不会为这一项扫描整张输出矩形。单独给出的 $s$ 标签也遵守此性质。
+
+\hd{总次数}
+所有实际访问的 $v=zq$ 都在 $n\pm O(W)$ 内。由 \rf{H5} 的扩大窗口清单及 $s_B(q)=s_B(v)/s_B(z)$，每个超阶商可直接取得真实分解。所涉及 $v$ 都有 $\Omega(s_B(v))>K$，由 \rf{I3} 的见证界只有 $O(WH^{-5000})$ 个。每个 $v$ 至多有 $\tau(v)$ 个 $z$，每个 $s$ 最多枚举 $\tau(v)$ 个 $e$。由 \rf{I2} 的三阶矩及 Hölder 不等式，全部 $(z,q,e)$ 数目至多
+\[
+ O\big((WH^{-5000})^{1/3}(WH^{512})^{2/3}\big).
+\]
+每个即使付 $O(H^{20})$ 也足够。对 $v>n$ 的一小段，矩估计把 $m$ 换成 $\lfloor\sqrt{n+O(W)}\rfloor$ 即可。所有扣除均在相应的模 $2^{b_0}$ 环中进行，因此中间负数和多余进位不影响最终答案。
+
+\pg{O1}{将一行的批量读取写成固定层数的网络}
+对同一个 $a$，先把 \rf{M7} 的两类源排成固定次序。将请求也排成固定次序，每个 $i$ 留出 $K+1$ 个位置。第一个请求 $V_{z,P_*}$，其余各请求一个素数幂对应的子行记录，按底数和指数排序。仅当商为短记录时启用；只取 $d\le L$，不合要求的子行源在 \rf{M6} 已经置零。对每个短 $s$，请求的位置和源的名称只由 $i,s$ 及组参数决定。空余位置不发出请求。
+
+两边补齐到同一个 2 的幂 $N$。有
+\[
+ N=\Delta\ell^{O(1)},\qquad l=\log_2 N=O(1+a+\ell)=O(H^g).
+\]
+这里 $l$ 是当前网络的层数，$\ell$ 仍指 $1+\lceil\log_2 H\rceil$。
+
+\hd{指定路径}
+对请求端先作一个固定置换。用 $I$ 表示置换后的请求地址，$S$ 表示选定副本后的源地址，都是 $l$ 位。从请求端向源端走，层 $j$ 的地址由
+\[
+       S\text{ 的前 }j\text{ 位}\quad\text{接上}\quad I\text{ 的后 }l-j\text{ 位}
+\]
+组成。一层只有一个可变的二进制位，每个位置有两个可能的前驱和后继。最后沿相反方向把记录取回。若若干条路径到达同一源，向它们分别复制同一值即可。转置则将相应值相加。
+
+\hd{两个容易忽略的要求}
+沿途不应为每个请求始终携带长达 $l$ 位的地址。否则再乘一次层数会过高。也不能假设同一位置永远只来一条路径。我们将为每个请求分配一个短标记，在各层用矩编码恢复接下来需要选择的位。过于拥挤或标记重复时，把受影响的请求逐一取出，另外完成。
+
+\pg{O2}{一次随机计数，最后确定性选取}
+暂取均匀随机的请求置换。对每个可能的第一类请求 $(i,P)$，独立等概率选 $C_P$ 份中的一份。第二类源没有副本。另对每个请求位置赋一个独立均匀的标记，取值范围是 $[1,H^{100}]$。这些选取是计数工具，最终对整个 $a$ 组只选一套固定方案。
+
+\hd{固定商起点时的负载}
+先看任意固定正整数 $Q$ 产生的一行，$q=Q+i$。令 $U_\lambda$ 是某层某位置经过的请求数。若该位置处于第 $j$ 层，能到达它的源地址有 $D=N/2^j$ 个。按 (21) 每份第一类源的期望请求数至多 1，第二类也至多 1。故令 $p_r$ 为活跃请求 $r$ 选择该源集合的概率，有 $\sum_r p_r\le D$。对不同的实际请求，这些选择独立，包括固定的第二类选择。
+
+固定整数 $k\ge2$。对 $k$ 个不同的请求，均匀置换让它们都满足该位置所需后缀的概率至多 $D^{-k}$，因为无放回地落入 $N/D$ 个位置。用 $(h)_k=h(h-1)\cdots(h-k+1)$ 表示下降阶乘，于是
+\[
+ \EE (U_\lambda)_k\le D^{-k}\big(\sum_r p_r\big)^k\le1 .
+\]
+类似地，若 $V_\lambda$ 计该位同标记的有序异请求对数，有 $\EE V_\lambda\le H^{-100}$。
+
+\hd{对超额的请求逐条收费}
+取固定整数 $k$ 充分大使 $\sigma(k-1)>60$。对充分大 $H$ 有 $C>2k$。定义
+\[
+ \mathcal B(Q)=\sum_\lambda
+             \left((2/C)^{k-1}(U_\lambda)_k+C\,V_\lambda\right).
+\]
+当 $U_\lambda>C$，第一项至少为 $U_\lambda$。当 $U_\lambda\le C$ 但有标记碰撞，第二项已足够。故 $\EE\mathcal B(Q)\ll N(l+1)H^{-55}$。
+
+\pg{O3}{只用小素数的剩余类选定同一套方案}
+令 $Q$ 暂时在 $\prod_{p\le B}p^{K+1}$ 的一个完整正剩余系中均匀分布。若某 $Q+i$ 被 $p^{K+1}$ 整除，必为非短记录，不产生请求。故整个网络的请求只依赖这个剩余系。不逐个枚举如此巨大的 $Q$。
+
+\hd{一次联合事件的精确概率}
+将 \rf{O2} 的代价展开成有序的至多 $k$ 个不同请求的事件。对每个涉及的不同 $i_j$，枚举一个允许的短记录值 $s_j$，要求
+\[
+                     s_B(Q+i_j)=s_j .\tag{24}
+\]
+若同一位置被重复指定，先合并完全相同的条件，不相同则舍去。先解 $Q\equiv-i_j\pmod{s_j}$。不相容则概率为零，否则得到 $Q=r+Dv$，$D=\operatorname{lcm}_j s_j$，$0\le r<D$。还须排除 $(Q+i_j)/s_j$ 被任何 $p\le B$ 整除。对每个 $p$，若对应线性式在模 $p$ 下恒为零，则事件为空。恒为非零常数的式子不用处理。其余式子各排除 $v$ 模 $p$ 的一个值。若不同的排除值共 $b_p\le k$ 个，概率恰为
+\[
+                \frac1D\prod_{p\le B}(1-b_p/p). \tag{25}
+\]
+因为 $D\mid \prod_{p\le B}p^K$，剩下的 $v$ 模各 $p$ 独立且均匀。
+
+\hd{位数}
+$D\le B^{Kk}=m^{o(1)}$，而大剩余系本身只需 $O(BK\log B)=m^{o(1)}$ 位说明。这些是离线准备，整数较长时逐位计费。$k$ 虽然很大，但与 $H$ 无关。枚举请求、节点和所有可能的 $s_j$ 的固定次多项式代价仍为 $m^{o(1)}$。
+
+\pg{O4}{确定化并转回真实的行号}
+先对 (25) 的分布平均代价。依次固定置换表中的位置、每个可能的副本选择和短标记。对每个候选取值，算出固定它后的条件期望，选最小者。置换表只允许尚未使用的位置。若一项还有 $j$ 个未指定的请求位置，要把它们放入满足同一后缀的剩余 $b'$ 个位置，全部剩余位置有 $n'$ 个，则概率为 $(b')_j/(n')_j$。副本选择直接数满足源前缀的副本，标记相等也可直接判断或求概率。
+
+所有条件期望用 \rf{O3} 的展开以有理数精确计算。项数和每项位数都是 $m^{o(1)}$，即便用所有分母的乘积作公分母仍可承受。固定完毕后，按 (25) 的平均 $\overline{\mathcal B}$ 不超过 \rf{O2} 的随机平均上界，不需要随机数或外部建议。
+
+\hd{真实起点的联合事件}
+对固定 $a$ 组的完整行区间 $E_a$，暂不筛 $z$，令
+$Q^*(z)=\lfloor(n-W)/z\rfloor$。任意小模数 $d=m^{o(1)}$、剩余类 $c$ 都有
+\[
+ \#\{z\in E_a:Q^*(z)\equiv c\pmod d\}
+   =M_a/d+O(m^{0.95}).
+\]
+用 $\lfloor((n-W)/z-c)/d\rfloor$ 减去把 $c$ 换成 $c+1$ 的同式即可，\rf{J2} 的证明对常数平移不变。
+
+现在估计 $Q=Q^*(z)+h$ 满足 (24) 的次数，$-8\le h\le0$ 固定。先要求 $Q\equiv r\bmod D$，再对每个 $p$ 排除 \rf{O3} 得到的 $b_p$ 个剩余类。每个截断项都是模 $D\prod p$ 的一个剩余类或几个剩余类之和，此处不要求 $D$ 与这些素数互素。
+
+\pg{O5}{不能把每个事件的绝对误差直接相加}
+若 (24) 非空，(25) 的乘积部分至少为 $\gg_k H^{-k}$。有限个 $p\le2k$ 每个非零因子至少为 $1/p$；其余用
+$\ln(1-b_p/p)\ge-k/p-O_k(1/p^2)$ 及 Mertens 估计即可。用足够大的固定 $C_k$，将容斥截至 $2\lceil C_k\ell\rceil$ 阶。主项尾部绝对值在乘 $1/D$ 之前至多为
+\[
+ \sum_{j>2 C_k\ell}\frac{(k\sum_{p\le B}1/p)^j}{j!}
+ =O_k(H^{-2k-2}).
+\]
+所以可以把主项控制在 (25) 的两倍以内。各剩余类的计数误差合计为 $O(m^{0.95+o(1)})$，因为 $B^{O_k(\ell)}=m^{o(1)}$。空事件在真实整数上也不会发生。
+
+\hd{总损失}
+前页确定的方案给每个事件的系数都非负。因而按完整行区间求和，不论哪些行被挑出，皆有
+\[
+ \sum_{z\in E_a}\mathcal B(Q_z)
+ \le\sum_{h=-8}^0\sum_{z\in E_a}\mathcal B(Q^*(z)+h)
+ \le18M_a\overline{\mathcal B}+O(m^{0.96}).
+\]
+这里每个事件只需乘一个固定倍数，另付有固定幂余量的误差。若只证明每个事件的频率偏差为 $H^{-100}$，再乘事件数 $m^{o(1)}$，并不足以得到结论。
+
+因为 $M_a N\ll W\ell^{O(1)}$，$l+1=O(H)$，组数至多 $H$，所有真实行上落在拥挤位置或相同标记位置的请求合计不超过 $O(m H^{-49})$。对每个这样的问题请求单独付 $O(H^{10})$ 也够。这项估计还没有用到粗糙数筛带来的行数缩减。
+
+\pg{O6}{一处只保存短标记及接下来的一位}
+对每一层的每个位置，准备一个控制字段。每个到达该处的请求有短标记 $h\in[1,H^{100}]$，下一步要走的位为 $b'\in\{0,1\}$，末层可令 $b'=0$。写 $d=2h+b'$。该请求对字段的贡献为拼接的
+\[
+                     (1,d,d^2,\ldots,d^C).
+\]
+每个子字段给足表示 $C(2H^{100}+1)^j$ 的位数。整个字段宽度
+$O(C^2\ell)=H^{2\sigma+o(1)}$。将整数编码在模 $2^{b_0}$ 下相加，$b_0$ 为整个字段宽度。每条路径在一层只影响一个位置，这就是 \rf{N5} 所需的稀疏性。
+
+\hd{逐层恢复}
+从请求端开始，每个位置已知实际到达的短标记列表及来自哪个前驱。若实际条数超过 $C$ 或有两个标记相同，取出该处全部请求单独办理。否则剩余请求的矩编码没有进位，Newton 恒等式确定 $d$ 的多重集。标记互异使得下一位对每个到达者都唯一。由这些位把请求送到下一层，每个位置接收至多 $2C$ 条。读写、排序、配对、记录前驱均可按短字段查表。可用枚举所有至多 $C$ 条记录的方式建立反查表，时间 $2^{H^{2\sigma+o(1)}}=m^{o(1)}$。
+
+\hd{怎样避免隐蔽的溢出}
+是否超额由实际到达的列表决定，不用取模后的计数判断。若某条路径已从较早的层取出，先从它在所有后继位置的字段中扣掉其贡献。模环内的加减保证，经过这些扣除后，只要真实剩余量不超过 $C$，就一定能按无进位的编码读出。因而早期的高位溢出不会伪造后面的路径。
+
+\pg{O7}{恢复被取出的请求与传送实际数据}
+\hd{找回请求原址}
+保存每个成功位置的标记对应的前驱选择。若某个位置失败，每条到达记录都带有来自哪一个前驱的位。回到这个前驱后，它是成功位置，因此标记唯一。反复查找可退回请求端的一个确切位置，撤销初始置换便能找到对应的 $(i,\text{请求号})$。若在第一层就失败，该原址本来就已知。
+
+在请求端另存按 \rf{N4} 算出的短 $s$。用它查询预先选定的副本与路径，直接完成这条读取，再扣除后续所有控制贡献。把前面已走过的路径标为不再传送实际数据。反向传播同理。已取出的请求不再参与下一层，剩余网络中每个失败位置必在未取出任何路径的原网络中也是失败位置。故 \rf{O5} 的上界有效。
+
+\hd{按位传送}
+在所有路径确定之后，从源端出发。对最后的位置上至多 $C$ 个成功请求复制相应数据。然后按保存的选择逐层传回请求端，撤销固定置换。途中一个位置只须容纳 $O(C)$ 条数据和相应短标记。每层每位置的宽度至多
+$H^{\nu_0+\sigma+o(1)}$。另行完成的请求在终点写回自己的槽，空位置留零。若对输入做转置，沿相反方向搬运，在同一个源处执行逐槽求和，再把各个副本合并。
+
+\hd{在一个字内如何排放}
+按同一层地址的自然顺序紧凑存放固定宽度的记录，允许每字记录数向下取成 2 的幂。相邻两层只改变一位。若这一位在字内，整字查表即可；否则读取一对对应的字，同时产生一对结果。尾部不足一字按一字计。装入控制字段时可按目标宽度重新分批。所有查表键只用固定个、由足够小常数乘 $H$ 位构成的批次，全部制表时间 $o(m)$。
+
+\pg{P1}{生成和换轴的完整账目}
+对每个 $a$，按 \rf{N1}--\rf{N5} 生成两类数据。
+
+\begin{itemize}
+\item 每个自然位置 $i$ 上的 $s_B(Q_z+i)$，若 $\Omega>K$ 则另作标记。连同必要的阶段标记和 $K+1$ 份短标签，宽度至多 $H^{g+o(1)}$ 位。副本号、是否活跃、初始短标记等均可在原顺序下根据 $i,s$ 查表获得。
+\item 每层每个位置上的控制字段。字段数为 $N(l+1)$，每个 $H^{2\sigma+o(1)}$ 位。对一个 $(i,e)$，具体进入哪些字段由 \rf{O1} 的地址公式和固定方案给出，满足 (23) 的稀疏扣除要求。
+\end{itemize}
+
+\hd{矩形换轴}
+每个字段在许多束上紧凑生成。将矩形按 $d\times d$ 片分块，$d$ 为能在一个短字内放下的同宽字段数向下取成 2 的幂。交换行与列的地址位，共 $O(\ell)$ 步，每步每字常数时间。换轴后可读取某一行上的全部同类字段。每行的尾部允许各字段\emphc{类型}多付一字或 $\ell^{O(1)}$ 个字，行数本身至多 $A$。若矩形太窄，转置费用按
+\[
+ O\big((M+d)(N'+d)\ell/d\big)
+\]
+计，$M$ 是束数，$N'$ 是该类的字段数。除正项外多出的 $M$ 项按所有行计，$N'$ 和 $d$ 项按每个大方阵 $m^{o(1)}$ 计。所有行只属于一个 $a$ 组，额外费用为 $O(A\ell^{O(1)}+m^{0.9})$。这里每块有 $R_0^2$ 束，块数为 $m^{0.8+o(1)}$。
+
+\pg{P2}{付清控制费用和数据费用}
+\hd{生成}
+记 $G_a$ 为 \rf{N1} 的束长。用 $M_a\Delta\asymp W$，
+\[
+ \sum_{a\le a_*}\frac{M_a}{G_a}\Delta
+ \ll W\left(H^{3/10}+H^{g-1/5}\right).
+\]
+由 \rf{P1}，控制字段和自然位置标签的总时间为
+\[
+ O\left(W(H^{3/10}+H^{g-1/5})H^{g+2\sigma-1+o(1)}\right)+o(m)=o(m).
+\]
+两项的指数分别使用 $g+0.3<1$ 和 $2g-0.2<1$，各有 \rf{M2} 预留的严格余量。每个大方阵单独建立所有局部表和小矩阵的额外时间 $m^{0.1+o(1)}$，也已吸收。所有标记的检测、解码均按字处理，取出稀少的位置后才逐条操作。
+
+\hd{实际传送}
+只在已筛选的行上走路径。由 (19)，按 \rf{O7} 的位宽计费，控制传递和数据传递一共只需
+\[
+ O\left(W H^{g+\nu_0+\sigma-1+o(1)}\right)+o(m)=o(m).
+\]
+逐层的字尾另计 $\sum_a M_a(l+1)\ll A\sum_a 2^{-a}(a+\ell)=O(A\ell)$。$s$ 和截到 $B+1$ 的 $P^-(z)$ 只在原端保留，子段布局由 $s/d$ 确定。固定请求置换亦可在 $2l-1$ 个改变单一地址位的层内完成。把输入、输出各按末位配对，按置换连成二度二分图。每条偶圈交替着色，把每对中的两个记录送往不同颜色的半网，在两半内递归后再对末位交换即可。开关只生成一次，随 $a$ 改变，不随行号改变。每层只需位掩码和整批交换。
+
+\hd{表中的两种宽度}
+位长 $H^{g+o(1)}$ 的商描述和位长 $H^{\nu_0+o(1)}$ 的数据一起用于局部拼接，依 \rf{M5} 逐槽模拟可制表。此处只作一次，不再乘 $l$。逆向选择、复制回收及掩码的转置同价。
+
+\pg{P3}{从局部向量回到阈值}
+对 \rf{N3} 不能共用一束的行，逐个遍历真正的窗口槽。由扩大窗口的 $s_B(v)$ 及行的 $s_B(z)$ 查到 $s_B(q)$ 与记录类型，不必遍历大素数。即使 $\Omega(s_B(v))>4K$，仍用商本身判断是否为短记录。若为短记录，则逐一读取基础向量和已建好的子行段，按相同公式生成。即使逐商花 $\ell^{O(1)}$ 也只需 $o(m)$。逐个修正 (23) 的费用与 \rf{O5} 的路径例外费用分别都有余量。
+
+按 $a$ 递增建立所有短记录。若一条短记录的结果被 \rf{I9} 的递归命中，直接查其前缀；未命中的长记录越界节点按 (20) 的总数逐条拆分。基于 $s_B(v)$ 的必要筛选在分拆之前完成。每个初始请求给出一段紧凑向量。反向时先汇总对各短记录的引用，再按 $a$ 递减回收，沿每一段的真实复制关系逐槽相加。至此 \rf{I9} 的两条长腿都能在 $O(m)$ 字时间读入或回收。因此 \rf{M1} 的完整窗口结论成立。
+
+\hd{原始阈值}
+在 $x,y,t\le A$ 的立方体中，规定第一条不超过 $T$ 的腿，其余必要限制用零掩码施加。用配套论文的分层主变换，取 $S=\lceil8n/W\rceil$，标签满足
+\[
+  S\log_2(xyt/n)\le D\le S\log_2(xyt/n)+6 .
+\]
+$[D\le0]$ 只会漏掉 $n-W<xyt\le n$ 内的点。窗口内 $-26<D\le6$，按标签模 $64$ 的常数种输入分类就能精确补回。主费用由论文定理取任意固定 $\varepsilon<\theta$ 得 $O(m+S H^\varepsilon)=O(m)$。改变 $S$ 后 $H-\log S=O(\ell)$，各层支撑上界不变，近末端的额外 $O(\ell)$ 层仍在论文所用的余量内。
+
+\pg{P4}{短下标定理的边界与依赖}
+有下标 $>A$ 时，调用前两轮附篇 W14--W22 的外层定理。那里先对大于 $m$ 的一个下标用截断 Dirichlet 乘法，再将 $A<x\le m$ 的贡献化为
+\[
+   \sum_{q\le n/(A+1)}\left(\sum_{yt=q}g_y h_t\right)
+                    \sum_{A<x\le\min(m,\lfloor n/q\rfloor)}f_x .
+\]
+按最小素数、素数幂和商值分段重排，含所有预处理用 $O(m)$ 字时间。该算法允许给任意腿先加掩码并对任意腿转置。按第一个越过 $A$ 的位置及第一个不超过 $T$ 的位置分拆，互不重复。原证明与核验文件随本稿提供。原始前缀的差分和最终换标另需 $O(m)$。这完成了 \rf{M1} 的阈值结论。
+
+\hd{指数从哪里来}
+令商的短素数位长上界为 $H^{g+o(1)}$。绝大多数商有不超过 $H^{g\ln2+o(1)}$ 量级的局部槽，这里严格的使用方式是选一个略大的固定指数 $\nu_0$，另行计数超过它的记录。每个请求穿过至多 $O(H^g)$ 层，每层带一份 $H^{\nu_0+o(1)}$ 位的数据。要在一个 $\Theta(H)$ 位的字里节省出正幂，就要求
+\[
+                        g+g\ln2<1 .
+\]
+选 $g>\gamma$ 留出筛选空间即得所示的端点。生成控制时独立使用另一组不等式 $2g-1/5<1$，它在整个范围都有余量。
+
+\key{按这套证明，未解决的尺度仍包含 $\log_2\min(x,y,t)=H^{0.7}$。若要把 $\gamma$ 提高到 1 附近，需同时减少路由中携带的数据、生成控制的费用，并给趋向 1 的参数提供一致估计。现有端点只描述该构造的开销。}
+
+\pg{Q1}{当短下标更长时，哪些输入仍能严格线性}
+固定有理数 $1/2<\gamma<1$，允许 $\gamma$ 越过 \rf{M1} 的端点。仍取 $T=2^{\lfloor H^\gamma\rfloor}$。新取
+$\gamma<g<1$，$\xi=(g-\gamma)/4$，以 \rf{M2} 的公式确定 $Z,J,B,K$。令
+\[
+              \lambda=\ln\log_2 B,\qquad w(j)=\Omega(s_B(j)).
+\]
+给定充分小的固定 $\eta>0$，取整数门槛 $r_-=(1-\eta)\lambda+O(1)$。可把 $g-\gamma$ 取得比 $\eta\gamma/20$ 还小。
+
+\key{\emphc{按输入位置划分的严格线性结果。} 在 [U] 的假设下，存在固定 $\eta,\theta>0$，使得对于 $x,y\le A,\ t\le T,\ n-m\lceil H^\theta\rceil<xyt\le n$，满足
+\[
+              \max\{w(x),w(y),w(t)\}\ge r_-
+\]
+的全部贡献均能在 $O(m)$ 字时间内精确计算。加入 [F] 后，中心立方体内满足同样下标限制的原始阈值贡献也能严格线性求出。大于 $A$ 的外层仍整块单独算，不需给大商值施加 $w$ 掩码。}
+ 
+取第一条达到门槛的腿，各腿只使用固定个独立掩码。对 $[1,A]$ 的长腿和 $[1,T]$ 的短腿，各自至少 $1-O(H^{-c_\gamma})$ 比例的下标都达到门槛，$c_\gamma>0$。这条比例是按下标个数计算，绝不假定输入数值均匀。
+
+\hd{证明要点}
+对于 $x$ 这条长腿，若达标的是 $y$ 或 $t$，则在 $x=za$ 的短记录中只需搬动 $\Omega(a)$ 很小的那些槽。若达标的是 $x$ 自己，所需的槽在另一头，即 $\Omega(P_i/a)$ 很小。这种选择显著缩短每个位置要传送的数据。
+
+\pg{Q2}{让控制字段适应任意固定的指数}
+取固定有理数 $0<\nu_1<(1-g)/4$。取 $0<\eta<1/30$ 足够小且使
+\[
+ 4\eta\ln\big(\mathrm e(1+\eta)/(4\eta)\big)<\nu_1/2 .
+\]
+可先固定 $\gamma$，将 $g$ 限在 $(\gamma,(1+\gamma)/2)$，统一选取 $\nu_1$ 与 $\eta$，再让 $g-\gamma<\eta\gamma/20$。令 $\kappa=(1-g)/8$。取足够小的固定 $\theta,\sigma>0$ 使
+\[
+ \theta<\min\{\xi/100,\ \gamma I(1+\eta)/4,\ \kappa/4\},
+ \quad \theta+10\sigma<\min\{\kappa/2,1-g-\nu_1\}.
+\]
+\hd{调整束长}
+\rf{N1} 改为 $a\le H^{2\kappa}$ 取 1，否则取
+$G_a=\lceil a/H^\kappa\rceil$。仍用 $Z_0=2^{\lfloor a/(16K)\rfloor}$。在 \rf{N3}，所有不能成束的例外行的总槽数至多
+\[
+ O\left(W\ell^{O(1)}
+   \sum_{a>H^{2\kappa}}\frac{G_a}{a^2}+W H^{-17}+m^{o(1)}\right)
+ =O(W H^{-\kappa}\ell^{O(1)}+m^{o(1)}).
+\]
+同时 $\sum_a 1/G_a\ll H^{2\kappa}+H^\kappa\ell$。于是 \rf{P2} 生成的主费用为
+$O(W H^{2\kappa+g+2\sigma-1+o(1)})=o(m)$。成束只改变同一次矩阵乘法计算的行数。每束内的所有位置逐个列入内边，多出至多 $H$ 倍，内边仍为 $m^{o(1)}$。
+
+所用 $K\log B=o(H^g)$、$\Delta=m^{o(1)}$、$M_a=m^{1-o(1)}$ 与 (19) 全部不变。因此只要把每份数据的宽度降到 $H^{\nu_1+o(1)}$，就仍可使用整个确定性搬运方法。
+
+\pg{Q3}{只存前缀两端的约数}
+令 $r_+=(1+\eta)\lambda+O(1)$，改称 $w(q)\le r_+$ 的商为短记录。这个集合仍对取约数封闭。在 \rf{M4} 以 $c_0=1+\eta$ 即得非短记录越界节点的相同节省。另记 $h_0=\lceil3\eta\lambda\rceil$。对每一个完整前缀 $P_i$，只存
+\[
+      a\mid P_i,\qquad
+      \Omega(a)\le h_0\ \text{或}\ \Omega(P_i/a)\le h_0 .\tag{26}
+\]
+即使有重复素因子，可供选择的个数也至多
+\[
+ 2\sum_{j\le h_0}\binom{r_+}{j}
+ \le 2(h_0+1)(\mathrm e r_+/h_0)^{h_0}
+ \le H^{\nu_1}
+\]
+对充分大 $H$ 成立。第一步可给每一个素因子副本编号，再忘掉编号。$O(\ell)$ 个前缀合计仍为 $H^{\nu_1+o(1)}$ 位。
+
+\hd{递推没有读到未传送的值}
+若 $a=p_i^j a'$，每个子问题都满足
+$\Omega(a')\le\Omega(a)$，$\Omega(P_{i-1}/a')\le\Omega(P_i/a)$。故上层所需的任一端都由相同一端的子记录提供。对第一类源 $P_*$ 要小心。较短前缀的高端在 $P_*$ 中可能变成中间位置。故对每个 $P\le L$ 且 $\Omega(P)\le r_+$，预存它的\emphc{所有}完整前缀各自的 (26)，含最后一轴被截短的情形。直接逐槽读入，所需下标列表已按 $P$ 预存。由 (19) 总费用为
+$O(A H^{\nu_1+o(1)})=o(m)$，转置同价。源名称仍只是 $P_*$，(21) 不变。
+
+\pg{Q4}{达标的是另一条腿}
+先考虑 $x=za$ 这一长腿。若 $y$ 或 $t$ 达标，则
+$w(q)=w(a)+w(yt)\ge\Omega(a)+r_-$。对短记录，这给出
+$\Omega(a)\le r_+-r_-<h_0$。所以 (26) 外的所有位置可以置零。若需要反向累加，仍然只写回这些被保留的槽。
+
+\hd{达标的是本腿}
+多一种例外，即越界节点中 $w(zP_i)>r_+$ 的部分，沿原递归直接拆。以下证明其个数足够小。与 \rf{J5} 一样把 $p_i$ 放在 $P\le p_i<P^2$ 的组中。$P^-(z)>P$，而 $P_i$ 的素因子均 $\le P'=\min(P^2,B)$，故例外必满足
+\[
+          \Omega_{(P,B]}(z)+\Omega_{\le P'}(q)>r_+ .\tag{27}
+\]
+下标区间表示只对指定范围内的素数计重。
+
+在 (10) 中把 $z$ 置于任意一个所需的二倍区间，$t=1$。对 (27) 中两个整数的指定部分的乘积取 \rf{M4} 中的正权见证。具体地，各边取 $d_1,d_2$，满足相应的素数条件及 $\Omega(d_1)+\Omega(d_2)\le r_+$，权重为
+\[
+        (1+\eta)^{-r_+}\,w_*(d_1)w_*(d_2),
+ \quad w_*(p^j)=(1+\eta)^j-(1+\eta)^{j-1} .
+\]
+这里 $w_*$ 按积性延拓。对具有至少 $r_+$ 个指定素因子副本的对，从左右两边共抽取恰好 $r_+$ 个副本，取所有子约数的权重和即得 1。另对 $z$ 的 $\le P$ 部分使用短容斥，与 $d_1$ 互素，(10) 允许另一个因子 $d_2$ 与第一边重合。
+
+\pg{Q5}{小因子与大因子的对数均值相加}
+两个区间中素数的倒数和为
+\[
+  \sum_{P<p\le B}1/p+\sum_{p\le P'}1/p
+  \le \lambda+O(1)
+\]
+因为至多重叠 $(P,P^2]$。由 \rf{Q4} 的乘积展开，主项因子不超过
+\[
+ O\left(\frac1{\ln P}\exp(\eta\lambda-r_+\ln(1+\eta))\right)
+ \ll \frac1{\ln P}H^{-\gamma I(1+\eta)/2}.
+\]
+故如 \rf{J5}，在 $O(K\ln P)$ 个二倍区间、$O(\ell)$ 个尺度和层号上相加，全部 (27) 例外都能逐个处理。给定当前前缀后，$w(z)$ 与 $\Omega(P_i)$ 都已知，不需要额外寻找例外。
+
+若短记录满足 $w(zP_i)\le r_+$ 而 $w(za)\ge r_-$，则
+\[
+      \Omega(P_i/a)=w(zP_i)-w(za)\le r_+-r_-<h_0 .
+\]
+所以本腿达标时只需 (26) 的高端。与另一腿达标的论证合并，两个长腿都可按上述算法得到所需部分。缺失的项一定不能参与一个被允许的三元组。具体算法先分别给输入加上指定位置掩码，局部向量的其余槽置零，再进行与 I 章相同的卷积。按已存的前缀槽向量与 $P_i$ 的索引表展开到初始请求的至多 $Q$ 个槽可用短表完成。直接拆的节点数、完整命中次数和最后合并的费用仍有之前的界。
+
+\hd{阈值与位置掩码}
+$w(x),w(y)$ 的掩码由线性筛产生，$w(t)$ 对 $t\le T$ 也容易计算。因 \rf{Q1} 的条件分成常数个独立掩码，\rf{P3} 的阈值计算和外层也可照常使用，不需在主变换上增加新的多项式维度。
+
+\pg{Q6}{有多少输入位置没有达到门槛}
+在 $j\le A$ 时取全部 $p\le B$，记素数集合为 $\mathcal P$。在 $j\le T$ 时改取 $p\le 2^{u/\ell^3}$。两种情况下，因 $g-\gamma<\eta\gamma/20$，
+\[
+ \sum_{p\in\mathcal P}1/p
+      \ge (1-\eta/5)\lambda
+\]
+对充分大 $H$ 成立。若 $w(j)<r_-$，就有 $\omega_{\mathcal P}(j)<r_-$。取 $\rho=1-\eta/2$，对指示用 $\rho^{-r_-}\rho^{\omega_{\mathcal P}(j)}$ 上界。以 \rf{I5} 的有权容斥在 $[1,A]$ 或 $[1,T]$ 内求和，得到比例上界
+\[
+ O\left(\exp\left(\lambda\left(-(1-\eta)\ln\rho
+                                   +(\rho-1)(1-\eta/5)\right)\right)\right)
+       +O(H^{-10}).
+\]
+系数严格为负。例如 $\ln(1/(1-x))\le x+x^2/(2(1-x))$ 可直接代入检验。截断除数分别不超过 $B^{O(\ell)}=A^{o(1)}$ 和 $2^{O(u/\ell^2)}=T^{o(1)}$，取整误差也足够小。这证明了 \rf{Q1} 的位置比例。
+
+\hd{只留三个稀少下标集合}
+若令 $E_D=\{j\le D:w(j)<r_-\}$，则在本章尺度上，阈值剩余任务仅需把三个下标限制到
+\[
+                          E_A\times E_A\times E_T .
+\]
+这条限制可在原输入端独立施加。任何两个输入的任意数值都可处理，计算出的达标部分没有概率错误。尚不能从 $|E_D|/D\to0$ 推出残余计算本身便是线性的。
+
+\pg{R1}{在乘积窗口中只留下两段素数都受限的项}
+固定有理数 $1/(1+\ln2)<\gamma<1$ 和 $0<\lambda_0<1/(1+\ln2)$。仍取
+$T=2^{\lfloor H^\gamma\rfloor}$，另令 $U=2^{\lfloor H^{\lambda_0}\rfloor}$。这里用两个不交的计重计数
+\[
+ w_0(v)=\Omega_{\le U}(v),\quad w_1(v)=\Omega_{(U,T]}(v),
+ \qquad L_0=\lambda_0\ln H,\quad L_1=(\gamma-\lambda_0)\ln H.
+\]
+对给定充分小的固定 $\epsilon>0$，取远小于 $\epsilon$ 的固定 $\eta>0$。所有阈值按有界误差取成整数。令 $\theta>0$ 固定且充分小，$W=m\lceil H^\theta\rceil$。
+
+\key{\emphc{余项计数定理。} 采用 [U]，在 \rf{I1} 的完整窗口内，除满足下列两个条件的部分外，其余全部贡献可以在 $O(m)$ 字时间内精确计算。
+\[
+ \begin{split}
+  &(1-\eta)L_0\le w_0(v)\le(1+\eta)L_0,\\
+  &\min\{w_1(xt),w_1(yt)\}<(1+\eta)L_1.
+ \end{split}
+\]
+同时满足两条件的三元组个数至多
+\[
+   O_\epsilon\left(W H^{(1+\ln2)\gamma-(1+\ln(2/3))\lambda_0+\epsilon}\right).
+ \tag{28}
+\]
+若同时使用 Q 章，可进一步把余项限制到三个稀少下标集合。}
+
+\hd{完整窗口与阈值的关系}
+本章给出完整窗口的分拆，亦可在 \rf{P3} 只将漏项送入分拆。这样余下任务仍只是 (28) 内满足标签的三元组。原题若能线性计算，当然可以作两次阈值之差得到整个窗口，减去已解部分即可得到完整的无标签余项。此处只在上述固定 $\gamma$ 的范围内讨论。
+
+\pg{R2}{小的前缀交给搬运，大的前缀看商}
+I 章分拆使用 \rf{Q1} 的 $Z,J,B$，$\theta$ 足够小。按 $w_0(v)$ 是否处于 (28) 前的指定区间分两类。区间外先算全部。区间内只算 $w_1(xt),w_1(yt)$ 同时达到门槛的项。因各类的 $d,e$ 都没有 $\le T$ 的素因子，$w_0(v)=w_0(s)$。在 $x=da$ 的槽上检验 $w_1(s/a)$，相应地在 $y=eb$ 的槽上检验 $w_1(s/b)$，正好实现第二类条件。
+
+\hd{小前缀}
+若某越界节点的最大前缀素数 $p_i\le U$，直接使用 \rf{M3}--\rf{P3} 对界 $B'=U$ 构造的独立行表。这里只调用该证明的读写部分，无需重新分拆窗口。选 $g'$ 严格在 $\max(\lambda_0,1/2)$ 与 $1/(1+\ln2)$ 之间，$K\log_2 U=o(H^{g'})$。以 $\lambda_0$ 代替 (20) 中的 $\gamma$，再把 $\theta$ 取小，所有费用都有余量。若该表判定商非短，仍按 (20) 递归。
+
+\hd{大前缀}
+若 $p_i>U$，则 $z$ 没有 $\le U$ 的素因子，因而 $w_0(q)=w_0(v)$，这里 $q=v/z$。第一类中，$q$ 在这个区间上有显著上偏差或下偏差。第二类中，任何真实使用的 $x$ 槽必有 $w_1(q)\ge w_1(yt)\ge(1+\eta)L_1$。读 $y$ 同理。先检验必要条件，失败时置零。按 $P\le p_i<P^2$ 分组，各二倍区间上由 (10) 计数。上偏差用 \rf{M4} 的正权见证，下偏差用 \rf{Q6} 的有权容斥，同时在 $z$ 上筛掉 $\le P$ 的素数。
+
+\pg{R3}{两个素数区间的节省可以相乘}
+上述每个二倍区间的上界为 $O(WH^{-c}/\ln P+m^{0.96})$，其中 $c>0$ 只依赖固定参数。理由是两个区间的素数倒数和分别为 $L_0+O(1)$ 和 $L_1+O(1)$，且 $L_0,L_1$ 都是 $\ln H$ 的固定正倍数。因而如 \rf{J5}，大前缀的直接拆分总成本也可以吸收。这证明了算法部分。
+
+\hd{计数}
+以 $w_1(yt)<(1+\eta)L_1$ 为例。用两个权重 $z_0=1/3,\ z_1=1/2$。对任意整数 $d$，把两个区间内不同素因子数记为 $\omega_0(d),\omega_1(d)$。待数项的指示由下式上界
+\[
+ z_0^{-(1+\eta)L_0+O(1)}
+ z_1^{-(1+\eta)L_1+O(1)}
+ z_0^{\omega_0(x)}
+ z_0^{\omega_0(y)} z_1^{\omega_1(y)}
+ z_0^{\omega_0(t)} z_1^{\omega_1(t)} .
+\]
+这里每一条腿分别计数，跨腿的重复因子没有被合并。对固定 $t$，如 \rf{J6} 在 $x$ 的 $O(u)$ 个二倍区间上求和。两侧权重分别用有权容斥与 (10) 处理，得到的主项因子为
+\[
+ O\left(\frac{Wu}t
+       \exp(2(z_0-1)L_0+(z_1-1)L_1)\right).
+\]
+$t$ 的带权倒数和用欧拉乘积，至多 $O(\exp(z_0L_0+z_1L_1))$。相乘并使用 $u\asymp\exp(L_0+L_1)$，在 $L_0,L_1$ 上的指数系数分别为
+\[
+ \ln3+\eta\ln3,\qquad 1+\ln2+\eta\ln2.
+\]
+误差仍为 $m^{0.97}$ 量级以内。令 $\eta$ 足够小得到 (28)，第二种失败条件交换 $x,y$。
+
+\pg{R4}{余项可以压到一字的总容量以下}
+令
+\[
+   \gamma_*=\frac1{1+\ln2},\qquad
+   \gamma_1=\frac{1+(1+\ln(2/3))\gamma_*}{1+\ln2}
+           =0.798006\ldots .
+\]
+当 $\gamma_*<\gamma<\gamma_1$，先把 $\lambda_0$ 取为足够接近 $\gamma_*$ 的较小固定数，再取 $\epsilon,\theta$ 足够小，则 (28) 为 $O(mH^{1-c})$，其中 $c>0$ 为固定常数。也就是说，余项的每个三元组若只存固定个比特，其总位数可以严格小于 $m$ 个字的容量。
+
+\hd{为什么不能把它算作全解}
+这个计数不含位置。一条输入在原表中的下标仍可能需要接近 $H$ 位。即使已经拿到按 $v$ 分组的全部项，逐个查原表也可能超出线性预算。若用 \rf{O1} 的方法逐条通过网络，又要另乘最多 $O(H^g)$ 的层数。式 (28) 没有给这两件事提供免费的解决办法。
+
+\hd{两个定理的差别}
+\begin{itemize}
+\item \rf{M1} 对 $\gamma<\gamma_*$ 处理\emphc{全部}三元组。它的临界条件是每层携带的记录位宽乘层数小于字长，并且两部分都留有正幂余量。
+\item \rf{Q1} 对任意固定 $\gamma<1$ 的相应大范围，处理至少一个下标有足够多小素因子的情形。它给的是位置掩码，可在原题上施加。
+\item \rf{R1} 只在乘积窗口内排除大批三元组。它比按单腿筛选更细，可以同 \rf{Q1} 取交集来限制尚须处理的部分。它的常数不对 $\gamma\uparrow1$ 一致。
+\end{itemize}
+\key{临界数 $\gamma_1$ 描述的是剩余项个数与位容量之间的关系。它并非另一个已经实现的严格线性短下标指数。}
+
+\pg{S1}{按约数的指数和进一步缩小余项}
+下面把 Q 章和 R 章的两种判定结合起来。写
+\[
+ h(p)=-p\ln p-(1-p)\ln(1-p),\quad
+ d_*=\min_{0\le p\le1}\frac{1+p\ln2-h(p)}{1+h(p)} .
+\]
+端点取连续值。$h$ 为自然对数下的二元熵。$d_*$ 是区间 $(0,1)$ 中方程
+\[
+ 1-d=(1+d)\ln(1+2^{-1/(1+d)})
+\]
+的唯一根。事实上，对固定 $d$，先对 $p$ 最小化
+$1-d+p\ln2-(1+d)h(p)$，在 $p=1/(1+2^{1/(1+d)})$ 处取得最小值。左端严格递减，右端严格递增，遂得断言。数值为 $d_*\approx0.360123$。
+
+\key{\emphc{按指数和划分的余项定理。} 固定有理数 $\gamma_*<\gamma<1$ 与任意 $\epsilon>0$。在 [U] 的假设下，取适当的固定 $\theta>0$，有一个显式的下标筛选条件，使 $T=2^{\lfloor H^\gamma\rfloor}$ 和 $W=m\lceil H^\theta\rceil$ 的窗口，除满足该条件的部分外能够在 $O(m)$ 字时间内求出。留下的三元组至多
+\[
+              O_\epsilon\big(W H^{(1+\ln 2)\gamma-d_*+\epsilon}\big).
+\]
+相应的位容量临界值提高到 $(1+d_*)/(1+\ln2)\approx0.803310$。}
+
+\hd{关键}
+$h(p)$ 同时控制两个地方。约数的素因子副本若只能选取约 $p$ 的比例，一段其实无需存满。反过来，使这段过长的三元组，三个下标之间的素因子分配也受到约束。对同一个 $p$ 联合计算这两笔费用，才得到上面的最小值。
+
+\pg{S2}{把最大前缀素数放入有限个范围}
+记 $L_H=\ln H$。取充分小的固定有理数 $\delta>0$。本章的 $\delta$ 表示划分精度。取固定网格
+\[
+             1/2=s_0<s_1<\cdots<s_j=\gamma
+\]
+使相邻差小于 $\delta$。各切点为 $U_s=2^{\lfloor H^s\rfloor}$，再加最后一点 $U_s=B$，$s=\gamma+3\xi$，在 \rf{M2} 的分拆参数中取 $0<g-\gamma<\delta$。若需要，可以把 $g$ 取到比最后一点大任意小的常数。记任一对相邻指数为 $b',s$，相应的上下界为 $V_0=U_{b'},V_1=U_s$。最后一段 $V_0=T$。
+
+\hd{用各个下标自己的计数作分组}
+在所有切点上，按每一腿的 $\Omega_{\le V_0},\Omega_{\le V_1}$ 精确分组。先按 \rf{I8} 逐项算完 $\Omega(s_B(v))>4K$ 的整数。其余各计数只有 $O(\ell)$ 个取值，网格点数固定。每个组在三条腿上都给出独立的零掩码。只对中心窗口反复使用它们。各次开销中，读入表的 $O(m)$ 部分统一执行一次，每组再计 $O(A\ell^{O(1)}+T\ell^{O(1)})$。涉及 $m$ 的其他费用均有固定正幂余量。因而即使有 $\ell^{O(1)}$ 个组也无碍。
+
+\hd{先看 $x$ 方向}
+若越界节点最大素数 $p_i\le U_{s_0}$，同 \rf{R2} 使用小范围内的完整路由。否则固定 $V_0<p_i\le V_1$，写 $x=za$。因 $P^-(z)>p_i$，$a$ 是 $v/z$ 的 $V_1$ 以内的约数。$a$ 的 $\le V_0$ 部分与 $x$ 完全相同。
+
+\pg{S3}{哪些组可能需要一次很长的传送}
+仍记 $q=v/z$。若出现一次真实使用该节点的分解，必有
+\[
+ \Omega_{\le V_0}(q)=\Omega_{\le V_0}(v),\quad
+ \Omega_{(V_1,T]}(q)=\Omega_{(V_1,T]}(yt).
+\]
+超过 $T$ 的区间解释为空。因此除下列情形外可以直接处理该组的这一尺度
+\begin{align*}
+ &|\Omega_{\le V_0}(v)-b'L_H|\le\delta L_H+O(1),\\
+ &\Omega_{(V_1,T]}(yt)\le ((\gamma-s)_++\delta)L_H+O(1).
+\end{align*}
+第一行的上、下偏差及第二行的上偏差均像 \rf{R2} 一样，用 (10) 连同粗糙数筛得到 $H$ 的固定负幂节省。遇到已知组条件时，先验算商上的必要等式，不相符就不给该组传送任何值。实际算法取固定整数取整规则，例如上下界各向外取整。
+
+\hd{本段的新素数不能太多}
+若 $\Omega_{(V_0,V_1]}(q)>3\delta L_H+O(1)$ 或
+$\Omega_{\le V_1}(q)>(s+2\delta)L_H+O(1)$，也按 \rf{M4} 的正权见证直接处理。两段的均值系数分别不超过 $\delta$ 和 $s$，有严格上偏差。所有估计逐个 $P\le p_i<P^2$ 用 (10) 后累加。只有有限多组固定参数，$\theta$ 可统一取小。
+
+记 $r_x=\Omega_{\le V_0}(x)$，并记 $p$ 为 $r_x/(sL_H)$ 裁到 $[0,1]$ 的值。此处 $p$ 是一个比例。由前述条件，真实所需的约数 $a$ 满足
+\[
+ \Omega(a)=p\,s L_H+O(\delta L_H+1),\qquad
+ \Omega(P_i)\le(s+2\delta)L_H+O(1).
+\]
+于是 $\Omega(a),\Omega(P_i/a)$ 至少有一个不超过
+$(s\min(p,1-p)+6\delta)L_H+O(1)$。
+
+\pg{S4}{一段需要存多少个槽}
+对当前相邻范围，使用 \rf{Q2}--\rf{Q3} 的构造，把小素数上限设为 $V_1$，把短记录上限改成 $\lceil(s+2\delta)L_H\rceil+2$。两端的实际半宽取 $\min(r_x,(sL_H-r_x)_+)+6\delta L_H$，向外取整再多留 8 个位置。单独把 $L_H$ 估到绝对常数精度，不用下文判定熵的粗网格计算半宽。由二项系数和的熵上界，所存槽数为
+\[
+             H^{s h(p)+O(\delta\ln(1/\delta))+o(1)} .
+\]
+若阈值超过了计重数的一半，直接用全部子集数。统一性来自
+$|h(a)-h(b)|=O(\delta\ln(1/\delta))$ 对 $|a-b|=O(\delta)$ 成立，可以对 $h'(t)=\ln((1-t)/t)$ 积分验证。
+
+\hd{什么时候能按字搬完}
+若 $s(1+h(p))<1-2\sqrt\delta$，取 $\delta$ 充分小，则可把记录的位宽指数放在 $1-s-\sqrt\delta$ 之下。层数至多 $H^{s+o(1)}$。取 $s<g'<s+\sqrt\delta/2$ 并使 $g'<1$。\rf{Q2} 中 $\nu_1<(1-g)/4$ 仅为方便选择参数；\rf{P2} 的搬运实际只需 $\nu_1<1-g'$ 并令 $\theta+\sigma<1-g'-\nu_1$。控制字段改用 $\kappa=(1-g')/8$ 和 $\theta+10\sigma<\kappa/2$。第一类源的额外逐槽读入也付得起，因 $s>1/2$。因此可直接使用已经证明的两端传送。
+
+判断时不需要精确比较实对数。只须在固定网格上把 $p,h(p)$ 估计到使 $s(1+h(p))$ 的误差小于 $\sqrt\delta/4$，并留出两倍这个误差。可用有理分段常数界。送入未解决集合的组一定满足
+\[
+                       s(1+h(p))\ge1-4\sqrt\delta .
+\]
+上面的判据对每个组、每一个可能的越界尺度和两个长腿分别应用。若均可直接处理或按位搬完，就精确计算这一组。其余条件中只要有一个尺度不能保证，即把整组列入余项。
+
+\pg{S5}{在同一比例下计数}
+固定一个需要保留的 $x$ 方向和尺度。用 \rf{S3} 上半页的必要条件，低段 $\le V_0$ 内，$x$ 的计重数至多 $(ps+O(\delta))L_H$，$yt$ 的计重数至多 $((1-p)s+O(\delta))L_H$。高段 $(V_1,T]$ 内只约束 $yt$。忽略中间宽度 $\le\delta$ 的素数段。
+
+如 \rf{R3} 对低段的 $x$ 取权 $p$，对低段的 $y,t$ 分别取 $(1-p)/2$，高段 $y,t$ 仍取 $1/2$。任何小于 $\delta$ 的权先提高到 $\delta$，带来的指数损失为 $O(\delta\ln(1/\delta))$。在低段，用两侧有权容斥和 $t$ 的调和上界，与无权总量 $O(Wu^2)$ 相比，节省的 $H$ 指数为
+\[
+ \begin{split}
+ s\big[ (1-p)+2(1-(1-p)/2)
+       +p\ln p+(1-p)\ln((1-p)/2)\big]\\
+   =s\big[2-h(p)-(1-p)\ln2\big]
+ \end{split}
+\]
+至多另损失 $O(\delta\ln(1/\delta))$。高段再省 $(\gamma-s)_+(1-\ln2)$。因此总指数至多
+\[
+ (1+\ln2)\gamma-s\big(1+p\ln2-h(p)\big)+O(\delta\ln(1/\delta))+o(1).
+\]
+另一长腿交换 $x,y$ 即可。由 \rf{S4} 末式和 \rf{S1} 的最小值定义，乘 $s$ 的扣除项至少为 $(1-4\sqrt\delta)d_*$。把 $\delta$ 取得足够小，所有取整、网格和分组的损失都吸收到 $\epsilon$ 中，证毕。
+
+\key{这是一个按下标计数的严格改进。余项的值依然必须精确处理，结论没有把 $0.803310$ 当成一个新的全解指数。}
+
+\pg{T1}{这个熵估计的主要损失可以实现}
+固定 $0<s<\gamma<1$，$0<p<1$。下文讨论实参数下的计数，若用作程序分组可选其有理近似。令 $U=2^{\lfloor H^s\rfloor}$，$T=2^{\lfloor H^\gamma\rfloor}$。在 $x,y\le A,\ t\le T,\ n-W<xyt\le n$ 中，记 $\mathcal C_{s,p}$ 为下表规定的三元组。表中各项都乘 $\ln H$ 并向下取整，均按重数计素因子。
+\[
+ \begin{array}{c|ccc}
+           & x&y&t\\ \hline
+     [2,U] &ps&(1-p)s/2&(1-p)s/2\\[1mm]
+     (U,T] &\gamma-s&(\gamma-s)/2&(\gamma-s)/2
+ \end{array}
+\]
+三条腿的下标都可以单独筛出，$t$ 也可以恰好具有表中指定的两个计数。
+
+\key{\emphc{匹配计数。} 对任意 $m\le W\le mH$，
+\[
+ |\mathcal C_{s,p}|= W H^{\,E(s,p)+o(1)},\qquad
+ E(s,p)=(1+\ln2)\gamma-s\big(1+p\ln2-h(p)\big).
+ \tag{29}
+\]
+即使再加上 $T^{1/2}<t\le T^{3/4}$ 的限制仍然成立。}
+
+\hd{上界}
+用 \rf{S5}，低段给三条腿的权分别为 $p,(1-p)/2,(1-p)/2$，高段为 $1,1/2,1/2$。这次两个素数段无空隙，且各比例固定，因而没有网格损失。也可以把 (10) 的两侧近似在各个除数上逐项展开再相乘。对 $t$ 用欧拉乘积上界，得到所需的 $W H^{E(s,p)+o(1)}$。
+
+\hd{下界的想法}
+先为每条腿选好规定数量的小素数。$t$ 另留一个大素数用来指定长度；两条长腿的余下部分用双侧容斥，使它们不再增加这些素数。
+
+\pg{T2}{指定素因子个数的倒数权}
+在低段只用 $H^{20}<p'\le U$ 的素数，在高段只用
+$U<p'\le D=2^{\lfloor H^\gamma/\ell^3\rfloor}$ 的素数。记两个区间的倒数和分别为 $\mu_0,\mu_1$。由 Mertens 估计，
+\[
+  \mu_0=s\ln H+O(\ln\ell),\qquad
+  \mu_1=(\gamma-s)\ln H+O(\ln\ell).
+\]
+对任一区间的素数集合 $\mathcal P$，用 $\mu$ 表示倒数和。若从中选出 $j=a\mu+o(\ln H)$ 个不同素数，$a>0$ 固定，$j=O(\ell)$，则其各乘积 $d$ 的倒数和为
+\[
+            \sum_d \frac1d=(1-o(1))\frac{\mu^j}{j!}
+                 =\exp\{a(1-\ln a)\mu+o(\ln H)\}.
+\]
+按概率 $1/(p'\mu)$ 独立选取 $j$ 次，任意两次重复的概率总计至多
+$\binom j2 \sum_{p'\in\mathcal P}1/(p'\mu)^2=o(1)$，故去重后除以 $j!$ 即可。后式由阶乘估计得到。
+
+\hd{为 $t$ 留出最后一个大素数}
+对每条腿按 \rf{T1} 的表选出不同素数形成 $d_x,d_y,d_t$，其中 $t$ 的高段少选一个。三条腿之间可以共用素数。三个积均至多
+$D^{O(\ell)}=T^{o(1)}$。另取素数 $T^{9/16}<p'<T^{5/8}$，令 $t=d_tp'$。这使 $T^{1/2}<t<T^{3/4}$，并且 $p'$ 是它唯一大于 $D$ 的素因子。因此不同的 $(d_t,p')$ 都产生不同的 $t$，高段计数恰好补足。$p'$ 的倒数和为 $\ln(10/9)+o(1)$，为正常数。少选一个高段素数不改变倒数和的 $H$ 指数。
+
+\pg{T3}{两条长腿的余下部分可以同时筛}
+取 $m/T^{1/3}<x\le m/T^{1/4}$。这保证 $x<A$，并且 $y\le n/(tx)\ll m/T^{1/6}<A$。要求
+\[
+ x=d_x b_x,\qquad y=d_y b_y,\qquad
+           P^-(b_x),P^-(b_y)>T .
+\]
+于是 $d_x,d_y$ 正好是两条腿的全部 $\le T$ 部分，不同选法间无重计。对事件 $p'\mid b_x$ 和 $p'\mid b_y$ 在两侧合起来做一次容斥，按相邻奇、偶阶截断。不能简单相乘两个可能为负的下界。
+
+在 (10) 中两边的除数为 $d_x a$ 与 $d_y b$，其中 $a,b$ 是筛选素数的平方自由积。取 $2\lceil100\ell\rceil$ 附近的阶数，全部除数和条件个数皆为 $m^{o(1)}$。归一化截尾由 $\sum_{j>199\ell}(2\sum_{p'\le T}1/p')^j/j!$ 控制，远小于实际乘积的主项。故每组的计数为
+\[
+ \frac{W\ln T}{12\,t d_x d_y}
+ \left(\prod_{p'\le T}(1-1/p')^2+O(H^{-20})\right)
+ +O(m^{0.96}).
+\]
+这一式使用 $O(u)$ 个二倍区间，且 $\int dx/x=(\ln T)/12$。所有选法合计仍只有 $O(m^{0.97})$ 的总加性误差。
+
+\hd{合并指数}
+$W\ln T$ 与筛乘积合起来贡献 $W H^{-\gamma+o(1)}$。由 \rf{T2}，三个短积在低段共给出指数
+$s(1+h(p)+(1-p)\ln2)$，高段为
+$(\gamma-s)(2+\ln2)$。连同 $-\gamma$ 相加，恰是 (29)。这也给出了无需外部快速算法假设的下界。
+
+\pg{T4}{哪些计数是紧的，哪些条件还能加入}
+取 $p_*=1/(1+2^{1/(1+d_*)})\approx0.375282$，$s_*=1/(1+h(p_*))\approx0.601791$。当 $\gamma>s_*$ 时，令 $s$ 从上方接近 $s_*$，$p$ 接近 $p_*$，并保持 $s(1+h(p))>1$。则
+\[
+ E(s,p)\longrightarrow(1+\ln2)\gamma-d_* .
+\]
+将 $s$ 作为 \rf{S2} 的一个网格点，在紧随其后的上端点 $s'$ 检验 $x$。对 $\mathcal C_{s,p}$，低段计重数和为 $s\ln H+O(1)$，高段 $yt$ 的计重数不超过 $(\gamma-s)\ln H+O(1)$。因此通过了 \rf{S3} 对可能的困难组所设的两项条件。对应比例为 $ps/s'+o(1)$，当网格取得足够细时，熵测试不能保证搬运。I 章单独枚举的极端高重数、高约数个数项只有 $o(m)$ 个，不影响这里的指数。
+
+所以，只以 S 章的这些计数分组作为保留条件时，(29) 能接近该章上界。这不要求每个下标组合都遇到同样的真实越界节点。事实上，如果再利用数值大小，仍可以作更细的筛选。
+
+\hd{最右端的单区间版本}
+若只统计 $[2,T]$ 的素因子，将三条腿的计重数都规定为 $\lfloor(\gamma/3)\ln H\rfloor$，则同一证明把低段上端改成 $D$，去掉高段，最后给 $t$ 补一个大素数。得到
+\[
+ \#\{\text{这些三元组}\}=W H^{\gamma\ln3+o(1)}. \tag{30}
+\]
+再要求 $m/T^{1/3}<x\le m/T^{1/4}$ 以及 $T^{1/2}<t\le T^{3/4}$ 仍可以达到该指数。此处两个长下标都远离极小下标的尺度。
+
+\pg{U1}{把长下标自己的范围也用于筛选}
+前两章只用各下标的素因子统计来选出一批困难的组。独立复核时又发现，可以用一次简单的大小测试进一步压缩它们。此改进不需要对熵函数做数值优化。
+
+\key{\emphc{数值范围与计重条件合用。} 固定有理数 $\gamma_*<\gamma<1$，取 $u=\lfloor H^\gamma\rfloor,\ T=2^u$。对任意固定 $\epsilon>0$，有适当固定 $\theta>0$ 及确定性算法，在 [U] 的假设下用 $O(m)$ 字时间精确算出 $W=m\lceil H^\theta\rceil$ 的中心短窗口中除一个显式集合外的全部贡献。余项的三元组数至多
+\[
+         \boxed{\ O_\epsilon(W H^{\gamma\ln3+\epsilon})\ }. \tag{31}
+\]
+因此对 $\gamma<1/\ln3=0.910239\ldots$，可令余项数为 $o(mH)$。更一般地，对任意固定 $\gamma<1$，存储和计算余项的局部约数表所需的位数均有正幂余量，仍须支付把任意输入送到这些表上的费用。}
+
+\hd{为什么再看一次大小有用}
+设当前 $x$ 向量的越界节点为 $x=za$，完整前缀为 $P_i$。若最大素数 $p_i\le V_1$，必有
+\[
+                     x\ge z>A/P_i\ge A/V_1^{4K} .\tag{32}
+\]
+这里已经按 \rf{I8}、\rf{M5} 去掉 $\Omega(s_B(v))>4K$ 的例外。若 $x$ 所在的分组要求 $x\le A/V_1^{4K}$，则此越界节点的整段都可以置零。每个尺度只加一个长腿位置掩码，另一条长腿同理。
+
+这个限制减少了可能靠近真实越界上限的二倍区间数。以下再给一个按整数分组的直接证明。
+
+\pg{U2}{对一个候选组只看三个条件}
+沿用 \rf{S2} 的网格和独立掩码，加入两侧的 (32)。对 $x$ 方向和 $V_0<p_i\le V_1$，只有下列三个条件全部满足时才保留该组
+\begin{align*}
+ &x>A/V_1^{4K},\\
+ &\Omega_{\le V_0}(v)\le (b'+\delta)\ln H+O(1),\\
+ &\Omega_{(V_0,T]}(yt)\le(\gamma-b'+\delta)\ln H+O(1).
+\end{align*}
+其中 $V_0=2^{\lfloor H^{b'}\rfloor}$。最后一段取 $V_0=T$，此时第三个条件自动成立。上界全部向外取整。
+
+若第一项失败，\rf{U1} 已说明可以置零。若第二项失败，则 $q=v/z$ 的低段素因子数和 $v$ 的相同，必有相应的上偏差。若第三项失败，$q=a yt$ 的同段计数也只能更大。两种上偏差均可按 \rf{J5}、\rf{M4} 处理，先判断必要条件，不满足则整段跳过。$p_i\le U_{1/2}$ 仍按 \rf{R2} 直接调用完整的短范围处理。所以未保留的组只需 $O(m)$。与 S 章一样，若任一方向的任一尺度需要保留，便可以把整组列入余项。可再与 S 章和 Q 章的条件取交。
+
+\hd{为每个保留项选定唯一整数}
+下面的 $z_0$ 不要求等于实际递归中的 $z$，取
+\[
+ z_0=x/s_{V_0}(x),\qquad q_0=v/z_0 .
+\]
+有
+\[
+         A/V_1^{8K}<z_0\le A,\qquad P^-(z_0)>V_0 .
+\]
+前者由 (32) 与 $s_{V_0}(x)\le V_0^{4K}$ 得到。$z_0$ 和 $q_0$ 都落在重建原下标所需的大小范围内。
+
+\pg{U3}{一个整数对能代表多少个三元组}
+所有 $z_0$ 乘以 $1\le d\le V_0$ 的整数所得值两两不同。积的 $\le V_0$ 部分就是 $d$，可以恢复 $z_0$。比较倒数和，
+\[
+ \left(\sum_{z_0}\frac1{z_0}\right)
+ \left(\sum_{d\le V_0}\frac1d\right)
+ \le \sum_{A/V_1^{8K}<j\le AV_0}\frac1j
+ \ll 1+K\ln V_1.
+\]
+因此 $\sum_{z_0}1/z_0\ll K H^\delta$。每个 $z_0$ 有至多 $W/z_0+1$ 个 $q_0$，合计 $O(W K H^\delta)$。这一估计不需要对两个因子同时筛选。
+
+\hd{恢复三个坐标的选择数}
+$q_0$ 的 $\le V_0$ 部分正好是 $v$ 的低段部分，可分给 $x/z_0,y,t$ 三个下标。中段 $(V_0,T]$ 中的素数只能分给 $y,t$，其计重数与 $yt$ 的对应计数相同。更大的素数只能分给 $y$。因此每个整数对的三元组数不超过
+\[
+ 3^{(b'+\delta)\ln H+O(1)}
+ 2^{(\gamma-b'+\delta)\ln H+O(1)}
+ \ll H^{\gamma\ln3+(\ln6)\delta}.
+\]
+把相同素因子的副本临时看成不同只会上界计数。对有限个尺度和两个方向求和，选择 $(1+\ln6)\delta<\epsilon$ 即得 (31)。
+
+\hd{一个自然的极端分布}
+\rf{T4} 的式 (30) 表明，只对最右端素因子总数施加这一水平的上限，不能使三元组计数小于 $WH^{\gamma\ln3-o(1)}$。满足该分布的点中，若最大前缀位置和三个实际下标再有别的约束，仍可能继续缩小。这里没有给这些约束下的任意算法建立下界。
+
+\pg{U4}{三元组数之外还有一个更小的量}
+对固定的保留组和方向，写 $s=s_T(q_0),\ e=q_0/s$。由 \rf{U2} 有
+\[
+ \Omega(s)\le(\gamma+2\delta)\ln H+O(1),\qquad
+ D=\tau(s)\le H^{(\gamma+2\delta)\ln2+o(1)} .
+\]
+在 $s$ 的约数上使用向量
+\[
+   (f_{z_0 a}[a=s_{V_0}(a)])_{a\mid s},\qquad
+   (g_{e b})_{b\mid s},\qquad (h_c)_{c\mid s},
+\]
+各自按下标范围和分组掩码置零。第一条腿的限制确保从任一实际分解恢复的 $z_0$ 正是指定的数。若多个尺度都满足条件，按固定顺序选第一个，预先在分组阶段决定，不按实际点重复计算。每个向量仍使用 $D$ 个槽。
+
+\hd{不需要逐个写出全部整数对}
+对每个 $z_0$，相应的 $q_0$ 是一段连续整数。可在 \rf{N2} 的相位矩形上取 $G=1$，按 \rf{N4} 生成每个槽的 $s_T(q_0)$。若暂不按 $z_0$ 的粗糙性压缩行，费用可能过大。改按 \rf{Q2} 选择束长即可。具体地，使用 (18) 的分组号 $a$ 时，由 $z_0>A/V_1^{8K}$ 得 $a\le8K\log_2 V_1$。为保证入选行不含筛选用的素数，把 $Z_0$ 再截到 $V_0$。这使 $\ln Z_0$ 至多损失 $O(H^\delta)$ 的因子。选 $\delta<\kappa/8$ 后，\rf{N3} 例外项的代价仍有正幂余量。输入无关的标签可在 $O(m)$ 时间形成。
+
+即使把分组数乘回，局部槽数合计至多
+$O(W H^{\gamma\ln2+O(\delta)+o(1)})$。取足够小的 $\theta,\delta$，这是 $o(mH)$。
+
+\pg{U5}{精确说明仍需的读取操作}
+按 \rf{U4} 的顺序，固定各组的 $z_0$ 行，每个位置由相对量 $i$ 指定，$q_0=Q_{z_0}+i$。再为每个位置存一个短码 $s$。若原始商不在区间内、$\Omega(s)$ 太大或不满足必要条件，允许把整个位置设成空。边界截取按每行首尾完成，计重判定和 $s$ 由 \rf{N4}--\rf{N5} 实现。对 $G>1$，每束合并后仍可按原行号查到结果。短尾和紧凑重排的费用与 \rf{P1} 同阶。无需为每个 $e$ 单独写一个大字。
+
+\key{\emphc{一个足够的剩余任务。} 对 $s$ 的全部约数，批量读出预先施加位置掩码的 $f_{z_0 a}$ 与 $g_{(q_0/s)b}$，越过上限的下标读零；另需以相同的紧凑次序完成累加转置。若长腿标签也需要，视为输入的固定个附加槽。}
+
+在给出这种读取和写回的前提下，其余局部计算合计为 $O(m)$。因为每个位置的 $D$ 不超过 \rf{U4} 的界，$\Omega(s)=O(\ell)$。读入的有效槽、生成混合进制布局的短码和结果都只需 $H^{g+o(1)}$ 位，其中 $g<1$ 可适当调大。每批取固定个短字的内容，按 $s$ 用表完成小卷积，含填充后的总时间为
+\[
+ O\!\left(W H^{\delta+g-1+o(1)}\right)+o(m).
+\]
+这里可按每个位置的最大宽度补齐。短腿向量本身可以按 $s$ 预存。短腿是输出时，多个位置送给同一 $s$ 的累加也需要批量实现，下一页给出不逐个长地址累加的办法。
+
+\pg{U6}{短腿的整批读写只用一次制表}
+对每个短记录，$s\le T^{O(\ell)}$。把若干连续记录连同 $s$ 的编号、两条已取向量和有效掩码一起装入少于 $H/8$ 位的批次。各组的固定参数相同，短腿输入也相同。若需要读取 $h_c$，可在得到实际短腿数据后再为所有可能的批次制表。对一个键，逐个取出其 $s$ 和相应的短腿向量，按每个位置模拟实际计算。对非法编码直接用一条指明非法的标记，正常运行中不可能访问这些键。
+
+\hd{向短腿输出}
+每批已经编码了决定这一批对短腿贡献的全部数据。在一个长度至多 $2^{H/8}$ 的计数表中记录批次键出现的次数，按固定模数累加。最后对每个不同的键只需展开一次，把贡献乘以出现次数加到短腿。由线性性成立。各组分别进行，即使每个键使用 $m^{o(1)}$ 位操作，全体也只有 $2^{H/8}m^{o(1)}=o(m)$。这是按键相同的批次聚合，不能照搬到含有一条任意长腿地址的情况。
+
+\hd{进一步简化}
+对每个 $s$ 可预生成所有约数、短腿标签、指数和及混合进制置换。单独处理 $\Omega(s)$ 超过前述上界的不可用槽时不用真实 $s$，只保留空标记。若需按 $s_B(v)$ 排除 I 章已算的例外，可在 \rf{N4} 生成 $s_B(q_0)$ 的计重标记，与行头的 $\Omega(s_B(z_0))$ 相加。由于 $v=z_0q_0$，可加性没有额外互素条件。
+
+\key{最精简的剩余操作依旧是两条任意长腿的批量读写。短地址可以成为制表键。真实长地址若逐个成为随机访问，哪怕每个只请求一位，也可能超过预算。}
+
+\pg{V1}{一批不得不携带许多系数的局部位置}
+回到 $H^\alpha\le u\le H^{1-\delta}$ 的中心窗口，$m\le W\le mH$。下面把 \rf{K1} 的单项见证扩大成多项见证，说明为什么 $1+\ln2$ 在某些传送方式中会自然出现。设 $\epsilon>0$ 固定且充分小。
+
+\key{\emphc{多项见证。} 存在 $\Omega(W)$ 对 $(v,x)$，每一对都给出至少 $u^{\ln2-\epsilon}$ 个不同的 $x'$，满足 $x'\mid x$，且可指定一个 $t$ 和相应 $y'$ 使 $x'y't=v$。所有这些 $x'$ 对固定 $v$ 跨不同见证也互不相同。若 $x'\mid j,\ j\mid v,\ j\le m$，必有 $j\mid x$。}
+
+\hd{仍用两个乘数}
+取 $\lceil u/16\rceil\le i\le\lfloor u/8\rfloor$，
+$m/2^{i+1}<x\le m/2^i$，$v=xq$。这次一律要求 $q$ 没有 $\le T^{1/4}$ 的素因子，且恰有一个不同素因子 $t\in(T^{1/2},T^{3/4}]$。
+由 \rf{K2} 同一容斥，每段有 $\gg W/u$ 个对。还要给 $x$ 加两个条件。
+
+置 $D=2^{\lfloor u/\ell^3\rfloor}$。要求 $H^{20}<p\le D$ 中整除 $x$ 的不同素数个数 $k$ 满足
+\[
+         (1-\epsilon)\ln u\le k\le 2\ln u.
+\]
+这个素数段的倒数和是 $\ln u+O(\ln\ell)$。与 $q$ 上的条件同时筛，因 (10) 对两边各自的整除条件给出乘积主项，$k$ 太小用有权容斥，$k$ 太大用二项矩。两个尾部各只占 $O_\epsilon(u^{-c_\epsilon})$ 的相对比例，仍有 $\gg W/u$ 个对。
+
+\pg{V2}{面积足够时，不能把地址层数再乘上去}
+令 $P$ 为 \rf{V1} 选出的 $k$ 个不同素数的积，有 $P\le D^{2\ln u}=T^{o(1)}$。对每个 $a\mid P$ 取
+\[
+             x'=x/a,\qquad y'=a q/t.
+\]
+$y'\ll m T^{1/8+o(1)-1/2}<A$，其余范围也符合要求。每对产生 $2^k\ge u^{\ln2-\epsilon}$ 个不同下标。从 $v,x'$ 可以取出 $v/x'$ 的 $\le T^{1/4}$ 部分，这就是 $a$，所以 $x$ 唯一。若 $j/x'$ 是 $v/x'$ 的一个约数且 $j\le m$，则它至多为 $2^{i+1}a<T^{1/4}$，只能整除 $a$。故 $j\mid x$，证明完毕。
+
+\hd{对分开计算的意义}
+对每个 $v$ 单独求张量 $[xyt=v]$ 的贡献，即使允许同一 $v$ 内任意相消，按 $x$ 展平也至少有上述数量的不同非空行。每列只能有一个 1，故秩之和至少为
+$\Omega_\epsilon(Wu^{\ln2-\epsilon})$。这条结论对任意域成立。在一个分别为各 $v$ 产生独立双线性结果的模型中，对综合矩阵还需区别输出方向和同一乘积的复用条件；这里的断言是分开计费的秩之和。
+
+\hd{对固定层传送的意义}
+若算法为每对 $(v,x')$ 显式保留至少一个独立位，每条都走完至少 $c u$ 层，每个位每层都计费，而且一字每次只能处置 $O(H)$ 个这样的位，则时间下界为
+\[
+                       \Omega_\epsilon(Wu^{\,1+\ln2-\epsilon}/H).
+\]
+当 $u=H^\gamma$ 且 $\gamma>1/(1+\ln2)$，取足够小的 $\epsilon$，即使 $W=m$ 也超线性。这只排除了规定的传送形式。它允许下一步尝试不同位置共同解码、提前合并相同来源或改变计算布局。
+
+\pg{W1}{任意一条腿都能在自己的排列中线性读出}
+本章给另一条路线。它避开了长数据走过所有地址位的限制，但产生两种不同的次序。这里的 W 章与前轮外层定理的附篇 W14--W22 编号各自独立。
+
+取固定有理数 $0<\gamma<1,\ u=\lfloor H^\gamma\rfloor,\ T=2^u$。取足够小的 $\theta>0$，$W=m\lceil H^\theta\rceil$。考察一条长下标 $x\in(m/T,A]$。按
+\[
+       b\le 1+\log_2(A/x)<2b,\qquad b=1,2,4,\ldots
+\]
+分组，记 $K=10^5\ell$，$Z=2^{\lfloor b/(32K)\rfloor}$。对 $v=xyt$，写 $z=x/s_Z(x),\ q=v/z$。假定 $\Omega(s_Z(v))\le K$，否则属于前文已经可直接处理的稀少情形。
+
+\key{\emphc{单边取值定理。} 用 [U] 的通用算术电路，可以在 $O(m)$ 字时间内，对每组的行 $z$ 和该行窗口内的连续 $q$ 同时生成
+\[
+                     (f_{zd})_{d\mid s_Z(q)}
+\]
+以及相应的掩码和短标签。表外的值为零，转置也只需 $O(m)$。只须给出能包含真实 $x$ 的行，$\Omega(s_Z(q))>K$ 的位置允许略去。}
+
+\hd{自用布局}
+各行按 $z$ 的自然次序排列，行内以 $q$ 递增，连续槽位紧凑存储。每个真实 $x$ 都由唯一的 $b,z,d$ 表示。这个定理对 $y$ 同样成立，但以 $y$ 定义的行号和商不同。在两边共同作用之前，还必须把同一个乘积的两份数据对齐。
+
+
+\pg{W2}{用远短于一行的周期承载任意数据}
+有 $s_Z(x)\le Z^K\le2^{b/32}$。故只需覆盖
+\[
+      A/2^{3b}<z\le A/2^{b-1},\qquad P^-(z)>Z.
+\]
+每个 $b$ 组内部，再按 $z$ 的二倍区间细分。同一小组把各行补到共同长度 $\Delta$，可取不小于 $\max_z(W/z+2)$ 的最小 2 的幂。令 $Q_z=\lfloor(n-W)/z\rfloor+1$。末端多余的槽用掩码舍去。由 \rf{I5} 的粗糙数估计或 \rf{U3} 的调和估计，全部小组合计
+\[
+        \sum_z\Delta\ll W\ell^{O(1)},\qquad
+        \sum_z 1\ll A\ell .
+\]
+当 $Z=1$ 时，相关 $b$ 至多 $32K$，短向量只有 $f_z$ 一个值。直接将其按连续槽复制，转置用逐字求和即可。
+
+\hd{一个通用的读法}
+置 $D=Z^K$。仅对 $Z$ 光滑的 $d\le D$ 和 $0\le r<d$ 建立中间坐标。对一组行，构造
+\[
+ M_{z,(d,r)}=F_{z,d}[\,Q_z\equiv r\pmod d\,],
+ \qquad N_{(d,r),i}=[\,i+r\equiv0\pmod d\,].
+\]
+这里 $F_{z,d}$ 是任意预给系数，不要求不同的 $z$ 共享。矩阵乘积在第 $(z,i)$ 个位置给出
+\[
+                      \sum_{d\mid Q_z+i}F_{z,d} .
+\]
+求和只含建过中间坐标的 $d$。中间边长至多 $D^2\le 2^{b/16}\le \Delta^{1/8}$。固定长度常数有充分余量。每 $\Delta$ 行组成一个方阵，最后一个补齐。
+
+\pg{W3}{不必给每个约数分配一条不同的频率}
+取固定有理数 $\gamma<\mu<1$，$\theta<\min\{1-\mu,\mu-\gamma\}/4$，置 $D_0=\lfloor H^\mu\rfloor$。考虑 $\Omega(s_Z(q))\le K$ 的位置，此时 $s=s_Z(q)\le D$。把
+\[
+  V_z(s)=(f_{zd})_{d\mid s}
+\]
+按约数的混合进制次序补到 $D_0$ 个槽；若 $\tau(s)>D_0$，暂时定义 $V_z(s)$ 为全零向量，最后另行补回。$d$ 的位置由当前 $s$ 决定，不要求存在所有 $s$ 共用的一套约数编号。
+
+\hd{把整条向量当成函数值}
+对所有 $Z$ 光滑的 $d\le D$ 作
+\[
+          \widehat V_z(d)=\sum_{c\mid d}\mu_{\rm M}(d/c)V_z(c),
+\]
+其中 $\mu_{\rm M}$ 是 Möbius 函数。整个运算在固定模数的向量加法群上进行。将 \rf{W2} 的 $F_{z,d}$ 取为 $\widehat V_z(d)$，则矩阵乘积给出
+\[
+       \sum_{\substack{d\mid Q_z+i\\d\le D,\ P^+(d)\le Z}}\widehat V_z(d)
+                    = V_z(s_Z(Q_z+i)).
+\]
+这是向量函数的反演，约数在不同函数值中的槽号不必相等。只要商的 $Z$ 光滑部分不超过 $D$，就已包括了所有必要除数。基环元素不需要除法或单位根。
+
+\hd{另行取得布局}
+用同一方法把 $s$ 本身的二进制位作为向量函数，连同 $\tau(s)$、指数列表等短信息一并生成。位可以装入固定模数的独立槽中。另以周期 $p^j$，$p\le Z,\ j\le K+1$ 生成计重数是否超界的标记，累加计数仍使用模 $2^{O(\ell)}$ 的环。$Z^{K+1}$ 替代 $D$ 后，内边仍小于 $\Delta^{1/8}$。超界时不使用该位置的反演结果。
+
+\pg{W4}{把通用电路的门分给不同方阵}
+对 \rf{W2} 的短方阵使用 [U] 第 5 节的通用双加性电路，内边可补到 $\Delta^{1/4}$。它需要 $O(\Delta^2)$ 个加、减及双线性乘法门，门表可在 $\Delta^{O(1)}=m^{o(1)}$ 位时间内生成。在这里，左边元素是一个固定模数的向量，右边是一个标量，乘法是逐项乘标量。右矩阵的值只依赖尺寸和余数编号。固定右边之后，可直接转置整个向量线性电路。
+
+\hd{在真正的字宽下计费}
+每个向量的位长为 $D'=H^{\mu+o(1)}$，包括附加的布局资料。把 $\Theta(H/D')$ 个独立的 $\Delta$ 行方阵并行为一批。整字逐槽加减和标量乘法用短表完成，每批只要 $O(\Delta^2)$ 字操作。最后不够一批的方阵同价。小组数为 $H^{O(1)}$，每组这个尾部代价均为 $m^{o(1)}$。短矩形换轴按每批多付 $O(\ell)$，再加每行的 $\ell^{O(1)}$ 字尾费。
+
+若 $Z>1$，则 $b\ge32K$，从而 $\Delta\ge2^{b-1}$ 远大于 $H$ 的常用固定次幂。每行即使逐项建立 $O(D^2)$ 个左矩阵元素，并用直接枚举构造 $V_z,\widehat V_z$，费用至多 $O(D^3H^5)$，可由 $O(\Delta/H)$ 吸收。空余的补零内边无须逐个写，按门表广播零即可。全部方阵合计
+\[
+        O\big(W H^{\mu-1+o(1)}+A\ell^{O(1)}+m^{o(1)}\big)=o(m).
+\]
+这里通过独立方阵使用了机器的完整字宽。若只给一个 $\Delta$ 阶的矩形直接套用紧凑输出公式，其分母通常只能取得 $\log_2\Delta$。
+
+\pg{W5}{单边定理的长向量和局部例子}
+在 $\Omega(s_Z(q))\le K$ 的位置，按 $s=s_Z(q)$ 记向量长度。对一行，
+\[
+  \sum_{q}\tau(s_Z(q))\le \sum_{d\le D}(\Delta/d+1)
+                       \ll\Delta(1+b).
+\]
+故该行向量长度大于 $D_0$ 的位置数至多 $O(\Delta(1+b)/D_0)$。由 $b=O(H^\gamma)$，再要求 $\theta<(\mu-\gamma)/4$，所有长位置的数量为 $o(m/\ell^j)$，对任何固定 $j$ 成立。每个可单独定位。对所有 $Z$ 光滑的 $s\le D$，预先存好真实长向量，花费前页已经计入。紧凑搬运的全部费用为 $O(W H^{\gamma-1+o(1)})$ 加每个长位置的固定费用。转置将同位置的值先相加，再送回原表。至此证得 \rf{W1}。
+
+\hd{一个很小的例子}
+取 $Z=3$，$s=6$，约数按 $1,2,3,6$ 排列。把 $V_z(2)$ 的槽记为 $(f_z,f_{2z},0,0)$，$V_z(3)$ 的槽为 $(f_z,f_{3z},0,0)$。第二个槽的含义在两表中不同。它们分别做向量 Möbius 反演后，有
+\[
+ \widehat V_z(6)=V_z(6)-V_z(2)-V_z(3)+V_z(1).
+\]
+对 $q$ 的短素数部分恰好为 6 的位置，矩阵叠加把上式和
+$\widehat V_z(1),\widehat V_z(2),\widehat V_z(3)$ 相加，返回
+$(f_z,f_{2z},f_{3z},f_{6z})$。第二、第三槽在最终的次序下都正确。中间阶段没有为不同的原始下标保留永久槽号。
+
+\pg{W6}{回到余项，只需另一个方向的取值}
+在 \rf{U2} 的保留组中先指定一个见证方向，例如 $x$；同时有多个见证则选固定顺序的首个。再按 \rf{W1} 对 $x$ 的实际大小分组。这次把 $Z$ 换成
+\[
+                  Z=\min\{2^{\lfloor b/(32K)\rfloor},V_0\}.
+\]
+由 (32)，$b\le1+4K\log_2 V_1$，所以当 $Z>1$，
+$b/\ln Z\ll KH^\delta$。与 \rf{W2} 相同，全部行长度之和至多 $O(W H^\delta\ell^{O(1)})$。$\delta$ 可取任意充分小的固定数，上章的模板仍有余量。
+
+令 $z=x/s_Z(x),\ q=v/z,\ s=s_T(q),\ e=q/s$。注意 $Z\le V_0$，所以 $q$ 在 $(V_0,T]$ 的素数全部来自 $yt$，在 $\le V_0$ 的计重数也不超过 $v$。由 \rf{U2}，
+$\Omega(s)\le(\gamma+2\delta)\ln H+O(1)$。这一位置只需计算
+\[
+ \sum_{abc=s} f_{za}\,[a=s_Z(a)]\,g_{eb}\,h_c ,
+\]
+按原分组掩码限制各下标。所需第一条向量恰由 \rf{W1} 给出，对 $s$ 的约数中不整除 $s_Z(q)$ 的槽置零即可。转置时取相反的槽。因位置数和长度代价都有余量，适当取 $\mu,\delta,\theta$ 使 $\mu>(\gamma+2\delta)\ln2$，这些局部向量全部放得下。
+
+\hd{其他信息}
+按 \rf{U4} 的方法生成 $s_T(q)$，把行筛阈值再截到 $Z$ 即可。因为 $\log_2(A/z)\le3b$，损失仍只有 $O(H^\delta\ell^{O(1)})$ 的因子。$Z=1$ 的各组共 $O(K)$ 个二倍区间，可以不合束。短腿按 \rf{U6} 操作。
+
+\pg{W7}{还没有消去的一个稀疏读取}
+在 \rf{W6} 的精确顺序下，只剩下面这类操作需要新的界。令 $G$ 为一张已经施加相应输入掩码的任意表，表外为零。对每条保留行 $z$，每个相邻商 $q$，记 $s=s_T(q)$。需要
+\[
+         \mathcal L(G)_{z,q,b}=G_{(q/s)b},\qquad b\mid s ,
+         \tag{32a}
+\]
+以及反向的同址累加。这里的 $b$ 是约数，和前面分组号无关。对每个指定的组只保留与 (32) 及 \rf{U2} 一致的位置。也可在已知计重数的总上限内多算，再靠各腿的掩码置零。所有必要标签都能当成多出来的固定个输入向量。
+
+\hd{困难为什么发生在第二条腿}
+若 $e=q/s>A$，整段为零。若有任何非零位置，则
+\[
+ s\ge q/A>\frac{n-W}{Az},\qquad
+        \frac{s}{W/z}>\frac{n-W}{AW}\asymp H^{1/2-\theta}.
+\]
+于是 $s$ 比这一行的商区间还长。固定 $s$ 时最多命中这一行的一个位置。不能照搬 \rf{W2}，因为那里的矩阵内边需要远短于行长。交换 $x,y$ 后可以在另一种排列里便宜地得到第二条腿，但没有免费地对齐两张表。
+
+\key{若能在所有组上以 $O(m)$ 字时间实现 (32a) 及其转置，则对每个固定 $\gamma<1$，在这些外部上界的条件下，可以严格线性处理 $\min(x,y,t)\le 2^{\lfloor H^\gamma\rfloor}$ 的全部阈值贡献。为得到整题，还须保证尺度向 1 靠近时的统一控制。}
+
+这个条件是充分的。一般块筛算法可以直接求三线性式的系数，不必先返回 (32a) 的全部局部数据，因而这里没有声称其必要性。
+
+\pg{X1}{若一个输入允许忽略一段地址位}
+取固定有理数 $0<\gamma<\lambda<1$，$T=2^{\lfloor H^\gamma\rfloor}$，
+$k=\lceil H^\lambda\rceil$。选定 $0\le r\le H-k$。对一张长输入表，假设其在实际使用区间 $m/T<y\le A$ 内有如下表示
+\[
+                 g_y=\Phi\left(\left\lfloor y/2^{r+k}\right\rfloor,
+                                           \ y\bmod 2^r\right).
+ \tag{33}
+\]
+也就是说，在 $y$ 的 $H$ 位地址中去掉从第 $r$ 位开始的连续 $k$ 位，余下的位已能决定系数。函数 $\Phi$ 任意。指定 $r$ 后，可在 $O(m)$ 时间扫描原表建立 $\Phi$ 并验证一致性。无需事先给出函数式。
+
+\key{\emphc{受限输入定理。} 采用 [U] 和 [F] 的上界，给定一个满足 (33) 的长输入与另一个任意输入，就可以在标准字长下用 $O(m)$ 时间算出对所有 $t\le T$ 的完整商值答案。短腿作为输入、另一条长腿作为输出也成立。若两张输入都在上述区间满足各自的 (33)，则 $\min(x,y,t)\le T$ 的所有方向都可严格线性求出。}
+
+去掉的位数占全部地址的比例为 $H^{\lambda-1}+o(1)$，趋于零。这仍是实际的限制，因为同一键下可能有很多原下标。只在用于修正的长腿区间要求它，不要求整个输入表都具备该表示。
+
+\hd{关键的额外问题}
+\rf{W7} 只要求补足一张表的值。即使按 (33) 得到了 $g_y$，主变换的取整标签仍然可能用到全部地址位。下文先处理完整窗口，再给出一个独立方法，保证所有实际需要的标签也能同样批量取得。
+
+\pg{X2}{这一部分不需要按素因子频率挑选三元组}
+固定 $\gamma<g<\mu<\lambda$。沿用 W 章的 $b,Z,z,Q_z,\Delta$，用 $x$ 作任意长腿。可在所有窗口行上直接处理，不依赖 U 章的余项过滤。先选择足够小的 $\theta>0$，特别要求
+\[
+       \theta<\tfrac1{10}\min(g-\gamma,\,\mu-g,\,\lambda-\mu).
+\]
+令 $W=m\lceil H^\theta\rceil$。由 $n-W>m^2(1-o(1))$ 及 $A\asymp m/\sqrt H$，实际窗口点两个长下标都大于 $m/T$。
+
+\hd{极端位置}
+若 $x$ 的 $\le T$ 计重数至少为 $K$，按 \rf{I3} 枚举它的全部倍数和 $t$，费用 $o(m)$。其余 $x$ 都能写成 $z a$，$a=s_Z(x)$，满足 \rf{W2} 的行范围。对每个 $b$ 事先在 $f$ 上应用相应位置掩码，已枚举的 $x$ 置零。使用 \rf{N2} 的起点时可以把前端再放宽 8 个位置，\rf{W2} 的相位与内边估计不变。
+
+\hd{每行的布局}
+记 $s=s_T(q)$。对 $\Omega(s)\le K$ 的商，仍需三条向量
+\[
+  (f_{za}[a=s_Z(a)])_{a\mid s},\quad
+  (g_{q/d})_{d\mid s},\quad (h_c)_{c\mid s}.
+\]
+第二条用 $b'=s/d$ 排列，对应 $g_{(q/s)b'}$。若 $\Omega(s)>K$，则 $\Omega(s_T(v))>K$。由 \rf{N5} 的估计，可以在被标记的行商上逐一枚举 $a\mid s_Z(q),t\mid q/a$ 中 $t\le T$ 的选择。对一个固定 $(v,x)$，$z$ 由 $x$ 与该组确定，按组掩码过滤后没有重计。
+
+\pg{X3}{一条近全长的公共键}
+其余位置 $s\le T^K<2^{H^g}$，同组 $\Delta<2^{H^g}$。将 $b$ 组内的 $z$ 依 \rf{Q2} 的方式成束，按 \rf{N4} 生成 $s$ 与超阶标记。行的粗糙性筛到 $Z$ 即可，因为 $1+\log_2(A/z)=O(b)$，束中使用的筛选阈值改小常数不影响估计。小 $b$ 时不合束。不能合束的极少行还可按 $s_T(v)/s_T(z)$ 逐个读出，$s_T(v)$ 用 \rf{H5} 构造。若需要处理 $\Omega(s)>K$，先检验 $za$ 的实际分组和例外掩码，再枚举 $t$，使全部开销至多为固定次多项式乘以 $\sum_v\tau(v)^2$ 在例外位置的部分。
+
+\hd{每行只算一次的公共信息}
+对 $q=Q_z+i$ 及 $d\mid s$，要求 $y=q/d$。置 $k_1=\lceil H^g\rceil+2$。行头保存
+\[
+ \lfloor Q_z/2^{r+k}\rfloor,\quad Q_z\bmod 2^{r+k_1},\quad
+ \min\{\Delta,\,2^{r+k}-(Q_z\bmod2^{r+k})\}.
+\]
+第一项只需 $H+O(H^g)-(r+k)$ 位，若上界为负则按零位计。第二项用于取低位。第三项记录高部加 1 的临界点。总位数至多 $H-k+O(H^g)$。
+
+按第三项和 $i$ 求 $\lfloor q/2^{r+k}\rfloor$，再对 $d$ 整除即得 (33) 的高部。写 $d=2^j d'$，$d'$ 奇。由低位信息算出 $q/2^j\bmod2^r$，乘 $d'$ 在模 $2^r$ 下的逆即得低部。$r=0$ 时不需这一步。行内同一公共键供所有 $i,d$ 使用，除法和求逆可在离线制表时逐项做。
+
+\pg{X4}{把输入函数本身放进制表过程}
+$y\le A$ 等价于 $Q_z+i\le Ad$。在行头另存 $\lfloor Q_z/A\rfloor$ 和下一个倍数的距离，距离截到 $\Delta+1$，即能处理比较和等号。$y>m/T$ 的下限同样用整数 $\lfloor m/T\rfloor$ 处理。商和截断距离都只需 $O(H^g)$ 位。还可对 $i$ 是否在实际范围作相同判断。
+
+\hd{实际制表}
+对于 $D_s=\tau(s)\le D_0=\lfloor H^\mu\rfloor$ 的位置，把一个公用行头和
+$\Theta(H^{\lambda-\mu})$ 个连续位置的 $(s,i)$ 及掩码合成一个键，批次常数足够小。每个位置的 $O(H^\mu)$ 位预算也可以包括局部短向量。键总长不超过 $H-k/2$。制表时已经知道本次输入的 $\Phi$。对每个合法键直接模拟 \rf{X3} 的两种除法、上限和下限测试，取回全部所需的 $g_{q/d}$。即使每键用 $H$ 的固定次多项式时间，制表仍只需 $o(m)$。如另用 $2^{O(H^g)}$ 规模的辅助表，也能由 $k\gg H^g$ 吸收。无效编码标为非法，运行时不会发生。
+
+全部行按 (19) 的相应版本有 $O(W\ell^{O(1)})$ 个位置。每批一次查询，再按行付尾部费用。合计
+\[
+ O\big(W H^{\mu-\lambda}\ell^{O(1)}+A\ell^{O(1)}\big)=o(m).
+\]
+在输出方向若要计算 $f$ 的系数，可在取得 $g$ 之后直接对 $f$ 的取值关系作转置。不要求将任意输出向量本身压成 $\Phi$。若 $t$ 为输出，则用 \rf{U6} 的按键计数。所有成批处理均使用 $o(m)$ 的时间和内存。
+
+\pg{X5}{短表示不会掩盖长段的代价}
+对实际窗口中 $s=s_T(q),\ \Omega(s)\le K$ 的位置有
+\[
+ \sum_{b,z,q}\tau(s)\ll W H^\gamma\ell^{O(1)} .
+\]
+在每个 $b$ 组的 $z$ 范围内，先按二倍区间分开。每段对 $z$ 筛掉 $\le Z$ 的素数，对 $q$ 数每个 $d\le T^K$ 的整除条件，使用 (10) 的两边主项和容斥。每段费用上界为 $O(W(1+K\ln T)/(1+\ln Z)+m^{0.96})$。每组 $O(b)$ 段，$b/(1+\ln Z)\ll K$，即得上式。如果加宽行只用作中间计算，求长向量之前可以先删去额外槽。
+
+\hd{过长的 $s$ 表}
+因此 $D_s>D_0$ 的位置至多 $O(W H^{\gamma-\mu}\ell^{O(1)})$。对这些位置每次单独定位。若 $D_s$ 过长，仍可用行头和一个 $s$ 制表，返回预先存放的整条紧凑向量的首地址。这里 $\Omega(s)\le K$ 保证 $\tau(s)\le 2^K=H^{O(1)}$，故即使每键保存完整向量也不会超过 \rf{X4} 的制表上界。复制和局部卷积另付
+$O(1+D_s\ell^{O(1)}/H)$，全部合计 $o(m)$。
+
+从 W 章返回的第一条向量只按 $s_Z(q)$ 排列。它是 $s$ 的完整前缀，按小素数轴优先的约数顺序，正好占据起始段。补零和逆向裁剪不需要再查每个下标。短腿的全部向量只依赖 $s$，可以按 $s$ 预存并在转置时聚合。至此完整窗口的计算费用已经闭合。
+
+\pg{X6}{每行只携带短精度的标签参数}
+仅有 (33) 并不能直接取得 $y$ 的主变换标签。下面允许极少数位置单独修正。取固定 $\mu<\chi<\lambda$，令 $R=2^{\lfloor H^\chi\rfloor}$，$S=\lceil8n/W\rceil$。对使用 (33) 的长腿，主项采用
+\[
+            A_g(y)=\lceil \widetilde L(y)+\alpha_0\rceil,\qquad
+          1/2\le\alpha_0\le3/4 ,
+\]
+其中 $\widetilde L(y)$ 是 $S\log_2 y$ 的确定性定点近似，误差至多 $m^{-3}$，按照主论文的固定项数实现。标签满足单边误差在 $[0,2]$ 的要求。
+
+\hd{确定性选取公共平移}
+在指定区间取间距 $1/R$ 的有理格点。对每个 $y\le A$，使 $\widetilde L(y)+\alpha_0$ 到某一整数的距离不超过 $10/R$ 的格点只有常数个。直接对这些格点的计数加一，再取计数最少者。得到一个 $\alpha_0$，使例外 $y$ 至多 $O(A/R)$ 个。选择和列出例外共需 $O(A+R)$ 时间。
+
+\hd{线性近似}
+取 $c_z=S\log_2 Q_z+\alpha_0$，$h_z=S/(Q_z\ln2)$。当 $0\le i<\Delta$ 是实际商且 $d\mid s$ 时，
+\[
+ \widetilde L((Q_z+i)/d)+\alpha_0
+            =c_z+i h_z-S\log_2 d+O(W/n).
+\]
+因为 $i/Q_z\le2W/n$，并且 $0\le t-\ln(1+t)\le t^2/2$。$W/n=o(1/R)$。把 $c_z$ 和 $S\log_2 d$ 模 64 后各截到误差 $1/(10R)$，$h_z$ 截到误差 $1/(10R\Delta)$。三者可预先由高精度数确定。因 $\log_2\Delta=O(H^g)$，每行新增 $O(H^\chi)$ 位，仍然是 $o(k)$。
+
+\pg{X7}{离取整线太近的位置精确补回}
+用 \rf{X6} 的三个短参数形成近似值。它与定义标签时的实数在模 64 意义下相距至多 $1/R$。若近似值到整数的距离大于 $2/R$，则向上取整并模 64 一定正确。反之，先在相应向量槽置零。这些比较和掩码都可在 \rf{X4} 的制表过程中完成。公共行头长度仍是 $H-k+o(k)$，给每批位置保留的位数可以不变。
+
+\hd{按 $y$ 反查}
+每个被临时置零的实际项都满足 $\widetilde L(y)+\alpha_0$ 距整数至多 $3/R$，已列在例外表中。枚举每个例外 $y$ 和 $t\le T$，再列出
+$(n-W)/(yt)<x\le n/(yt)$ 中的合法整数。因 $x\le A$，只要区间中有合法的 $x$，便有 $yt>(n-W)/A>W$，候选不超过一个。
+
+先排除 \rf{X2} 已单独求出的 $x$。再由实际 $x$ 确定 $b,Z,z$，由 $v=zq$ 恢复 $q$，并取 $d=q/y$。若属于 \rf{X3} 的超阶商，已有逐项处理；否则用与批次表相同的短参数和整数比较，确定是否真的被临时置零。只有被置零且真实标签需要补回的项才加到答案。全程与正向取整规则一致，转置方向只需把同一三元组的贡献加到相应输出。
+
+允许每次反查花 $H^{O(1)}$ 时间。计数为
+\[
+           O\big((A/R)T H^{O(1)}\big)=o(m),
+\]
+因为 $\chi>\gamma$。有需要时可按 $\le A$ 的最小素因子表和扩大窗口的短素数清单查询各计数。于是 \rf{P3} 的单边标签修正和 \rf{X1} 的全部声明都成立。
+
+\pg{Y1}{两种排列可以只用同一个短整数对齐}
+本章给出 (32a) 的另一种处理方式。把两条长腿都放在 W 章各自的自然次序下。它们并不相同，但可按一个短整数 $s$ 合并。这条思路来自对 W 章的独立复核。
+
+\key{\emphc{排序归约。} 固定有理数 $\gamma_*<\gamma<\rho<1$。对 $T=2^{\lfloor H^\gamma\rfloor}$，选充分小的 $\delta,\theta>0$。在 [U] 的假设下，对 $x,y\le A,\ t\le T,\ n-W<xyt\le n$，除下述成批排序之外，其他费用合计 $O(m)$。
+\begin{itemize}
+ \item 每条记录连同键、局部序号和数据占 $O(H^\rho)$ 位。每张表至多有 $2^{\lceil H^\rho\rceil}$ 条记录。
+ \item 所有表的记录总数为 $O(W H^{\delta+o(1)})$，总位数 $o(mH)$。按键和局部序号排序即可，逆向用同种操作。
+\end{itemize}
+这里只调用一族确定的排序实例。它们的键和复制关系完全由 $n$ 及分组参数确定。}
+
+\hd{分组}
+固定 \rf{U2} 的一个余项组，以 $x$ 方向为其指定见证。两条长腿分别按 W 章分为 $b_x,b_y$ 组。记 $K'=4K$，
+\[
+ Z_x=\min(2^{\lfloor b_x/(32K')\rfloor},V_0),
+ \qquad Z_y=2^{\lfloor b_y/(32K')\rfloor}.
+\]
+只考虑有真实下标的小组，所以 $Z_y\le T$。例外整数 $\Omega(s_B(v))>K'$ 已经单独算完。取
+$z=x/s_{Z_x}(x),\ e=y/s_{Z_y}(y)$。
+这些行满足 W 章的范围，分别记两个连续区间为 $I_x,I_y$，要求 $z,e$ 通过各自的粗糙性筛。
+
+\pg{Y2}{同一个整数的两端顺序严格相反}
+记 $R=\lceil(\gamma+2\delta)\ln H\rceil+4$。两边共同采用下面的候选条件
+\[
+ \begin{gathered}
+ z\in I_x,\quad e\in I_y,\quad
+ P^-(z)>Z_x,\quad P^-(e)>Z_y,\qquad
+ n-W<zes\le n,\\
+ s=s_T(s),\quad \Omega(s)\le R,\quad \Omega(s_B(zes))\le K' .
+ \end{gathered}\tag{33a}
+\]
+允许包含最后被各自的输入掩码全部置零的记录。每个真实项都有唯一的
+$s=(x/z)(y/e)t$。因 $Z_x\le V_0$，$s$ 的低段计重数不超过 $v$ 的低段数，中段计重数不超过 $yt$ 的中段数，故 (33a) 没有漏项。
+
+\hd{严格次序}
+固定 $s$。由于 $e,z\le A$ 且 $(n-W)/A>W$，必有 $zs>W,\ es>W$。固定 $z$ 后至多有一个 $e$，固定 $e$ 时也至多有一个 $z$。若 $z_1<z_2$ 而 $e_1\le e_2$，则
+$z_2 e_2 s-z_1 e_1 s\ge e_1s>W$，不可能。于是两边按 $z$ 递增、$e$ 递减列出，用 $s$ 作稳定排序后逐项对应。
+
+\hd{合并后的计算}
+在 $s$ 的约数上计算
+\[
+ \sum_{abc=s} f_{za}[s_{Z_x}(a)=a]\,
+                         g_{eb}[s_{Z_y}(b)=b]\, h_c .
+\]
+对长腿施加实际区间和分组掩码，短腿也按 $c\le T$ 及本组条件置零。任一合法项都可恢复原来的 $z,e,s$，没有重复。每个局部向量至多 $D=2^R=H^{(\gamma+2\delta)\ln2+o(1)}$ 个槽，均可由各自按行得到的向量取出。
+
+\pg{Y3}{不是每个商都试所有短整数}
+给定 $z$ 及连续商 $q=es$，令 $r=s_T(q)$。另一条长腿的区间写为 $E_1\le e\le E_2$。在检验 $v=zq$ 的窗口和总计重数限制后，(33a) 恰好等价于
+\[
+   s\mid r,\qquad s_{Z_y}(r)\mid s,\qquad \Omega(s)\le R,\qquad
+    \lceil q/E_2\rceil\le s\le\lfloor q/E_1\rfloor .
+\]
+确实，$q/s$ 没有 $\le Z_y$ 的素因子正好要求把这一范围的素数幂全取走。对 $e$ 行则交换 $z,e$ 和两组筛选阈值。两边生成的是同一个候选集合。
+
+这些短整数的判定可以事先按 $r$ 与区间端点制表，因为 $r\le T^{K'}$，实际端点可以截到 $T^R+1$。每个端点在一行中最多变化一次，原因是 $\Delta=m^{o(1)}$ 而 $E_1,E_2=m^{1-o(1)}$。直接用行头和相对位置即可判别。
+
+\hd{候选总数}
+固定 $s$，在 (10) 中以它代替 $t$，对 $z,e$ 两侧同时施加各自的粗糙性筛，按 \rf{T3} 的联合容斥计数。同时满足两边行范围时，$z$ 的积分长度 $\int dz/z$ 至多为 $O(\min(b_x,b_y))$。这是因为同时有
+$z\in I_x$ 和 $(n-W)/(sE_2)<z\le n/(sE_1)$。所有可行 $s$ 的最大值与最小值之比不超过 $2^{O(b_x+b_y)}$，故倒数和至多 $O(b_x+b_y)$。一组的总候选数上界为
+\[
+ O\left(\frac{W b_x b_y}{(1+\ln Z_x)(1+\ln Z_y)}
+                  +m^{0.97}\right).
+\]
+用 \rf{W6} 的行号宽度界，全部组总共 $O(W H^{\delta+o(1)})$ 条记录。
+
+\pg{Y4}{多候选位置的代价}
+选 $\gamma<\mu<\rho$ 及足够小的 $\tau_0>0$，保证 $\mu+\tau_0<\rho$，同时使 $D\le H^\mu$。选择 $\delta,\theta$ 使
+$\delta+\theta<\min(\mu-\gamma,\tau_0,1-\rho)$，并满足前文固定间隙。以 $z$ 端为例，记 $u'=s_{Z_x}(q)$，$k_q$ 为该位置要发出的候选数。由 \rf{W5} 的一行倒数和与 \rf{Y3}，
+\[
+ \sum_q \tau(u')\ll W H^{\gamma+\delta+o(1)},\qquad
+ \sum_q k_q\ll W H^{\delta+o(1)} .
+\]
+第一式只在保留位置求和，此处 $\Omega(s_B(v))\le K'$，相应 W 章的 $K$ 改取 $K'$。
+
+\hd{普通位置}
+当 $\tau(u')\le H^\mu,\ k_q\le H^{\tau_0}$ 时，每位置的源向量与全部目的向量合计 $O(H^{\mu+\tau_0})$ 位。按 \rf{W6} 获得标签。由 $r$ 及短上下限的预存表，按短批查出要复制的槽号，紧凑输出。反向按原映射逐槽累加。
+
+\hd{特殊位置}
+由两项求和界，余下位置个数是 $o(m/\ell^j)$，对任意固定 $j$ 成立。对一个这样的位置，转发只涉及 $H^{O(1)}$ 个源和目的槽，局部编号只占 $O(\ell)$ 位。把预存的请求和源按局部编号排序，同址复制，再按目的编号排序。用前轮 W15 的短批归并，每层线性于批数，加每次归并的短尾。先在字内排序，再归并整批，只有 $O(\ell)$ 层。单位置总费用至多
+\[
+ O\left((1+(\tau(u')+k_qD)/H)\ell^{O(1)}+k_q H^\mu/H\right).
+\]
+最后一项是将预置的 $s$ 序列与向量拼回。对两端所有位置求和均为 $o(m)$。
+
+\pg{Y5}{如何只留下小表的普通排序}
+令 $l=\lceil H^\rho\rceil,\ L=2^l$。每一组两端分别按各自行序列出记录，切成连续的 $L$ 项块，并给每项附上 $l$ 位的块内序号。尾块用固定的无效标记补齐。一次普通排序按 $(s,\text{块内序号})$ 进行即可。实际的短键范围至多
+$S_*=T^R=2^{O(H^\gamma\ell)}=L^{o(1)}$。
+
+若一组有 $N$ 个候选，块和短键的全部组合最多为
+\[
+                     (N/L+1)S_* .
+\]
+对所有组求和仍是 $o(m)$。因此可为每个组合记录连续段的开头和长度，局部排序之后按批比较相邻键来找段界。按 $s$ 递增、同一 $s$ 内按块号递增连接这些段，便得到全局稳定次序，两端块边界不必对齐。每段另收常数次操作，整批复制的总费用为 $O(W H^{\delta+\rho-1+o(1)})=o(m)$。向短腿写回仍用 \rf{U6}。
+
+反向时先按保存的段长拆开，保留所需一端的原块内序号，再在各块中按序号排序。这样即使局部计算已将记录内容改变，仍可恢复每个值的原始位置。最后按 \rf{Y4} 与 \rf{W4} 反向累加。这里没有假设一个未知的排序程序可以免费转置。
+
+\key{\emphc{充分条件。} 若对每个固定 $\rho<1$，这类短表能以每项均摊 $O(H^{-c})$ 字操作排序，$c=c(\rho)>0$，并允许 $m^{o(1)}$ 的一次性准备，则先取 $\delta+\theta<c$，可以得到相应窗口严格线性的条件性结论。若同样的界只对本文产生的具体两组序列成立，也够用。}
+
+\pg{Y6}{为什么现有的排序结论不能直接代入}
+在每张表长 $L=2^{\lceil H^\rho\rceil}$、记录宽 $O(H^\rho)$ 位时，即便把键与数据对半分，按字能同时装入的记录数也仅是 $H$ 的固定幂。把一条记录处理一次视作一次完整字操作，则只得到按记录总数 $N$ 计的界；这里希望达到 $O(N/H^c)$，$c>0$。若用短表做整字归并，每层 $O(N H^\rho/H)$，有 $O(H^\rho)$ 层，直接估计给出 $O(N H^{2\rho-1})$，在本章范围内不够。
+
+\hd{排除两个可能的误用}
+近期工作给出利用编码的外存与固定访问模式排序方法。一项外存结果见
+\href{https://arxiv.org/abs/2610.20079}{Undirected Network Coding and Faster External-Memory Integer Sorting}。
+另一项按访问次数计的结果见
+\href{https://hexagonmath.org/pdf/2612.04206v1}{M. Zhou，Sub-$N\log N$ Oblivious Sorting and Permutation}。读这类结果必须同时换算记录位数、块长、内部计算与准备时间。此处若只按 $L$ 的对数表示，机器字长是 $(\log_2 L)^{1/\rho}$ 的量级，不是 $L$ 的固定正幂。能容纳相对于 $L$ 的多项式条记录的大块假设不能在此使用。
+
+同样，依赖无向网络编码猜想的历史条件下界并不证明本题不能改进；而且已有
+\href{https://arxiv.org/abs/2610.09367}{反例预印本}。
+即使将来一般排列有某项下界，仍需另行证明本题的专用短键分布满足相应条件。
+
+\hd{实际还可以利用的结构}
+这里各条记录的键与输入数值无关。它们是某行连续商的短素数部分的约数，并落在两个已知端点之间。固定键的内部顺序已经给出。为使 \rf{Y5} 的推论成立，可以只处理这种实例，也可以直接计算配对后的双线性和，从而不返回排好序的两张表。
+
+\pg{Z1}{同一个线性程序可以走近两个端点}
+一个固定参数的渐近界不会自动变成参数随输入变化的界。这里可以利用中心立方体中已有的严格余量，得到一个单独的程序。仍假设 [U] 与 [F] 的有效构造。
+
+\key{\emphc{统一选取定理。} 存在两个由 $n$ 确定、可随程序输出的整数阈值 $T_*(n)\le T_1(n)$，满足
+\[
+ \log_2 T_*=H^{\gamma_*-o(1)},\qquad
+ \log_2 T_1=H^{1-o(1)},\qquad T_1=m^{o(1)} .
+\]
+同一个确定性程序在 $O(m)$ 字时间内给出以下互不相交的原阈值贡献。
+\begin{enumerate}
+\item 所有 $\max(x,y,t)>A$ 的项。
+\item 其余立方体内，所有 $\min(x,y,t)\le T_*$ 的项。
+\item 其余立方体内，$T_*<\min(x,y,t)\le T_1$ 时，除一个由三条腿的独立稀少掩码指定的部分外的全部项。被标记的下标在 $[1,A]$ 和 $[1,T_1]$ 中的比例都趋于零。
+\end{enumerate}}
+
+\hd{为何能统一选择}
+在 \rf{M1} 和 \rf{Q1} 的证明中，若三张表都只用到 $[1,A]$，则\emphc{每个固定参数}的中心程序费用其实是 $o(m)$。行预筛只到 $A$，入口及初始化 $O(A\ell^{O(1)})$。用 \rf{H5} 而不是全窗口筛生成短素数清单，试探的所有局部表均小于 $m$ 的任一固定正幂。各次长处理除了 $O(A\ell^{O(1)})$ 都有固定的正幂余量。主变换为 $O(A+S H^\varepsilon)=o(m)$。读写原始整表、外层与换标只做一次。
+
+\pg{Z2}{把不同精度的计算装入几何预算}
+取一列可逐个生成的有理数 $1/2<\gamma_j<\gamma_*$ 趋于 $\gamma_*$，以及 $\beta_j=1-1/(j+3)$。对 $j=1,2,\ldots,\ell$，各用一个程序计算
+\[
+ T_{*,j}=2^{\lfloor H^{\gamma_j}\rfloor},\qquad
+ T_{1,j}=2^{\lfloor H^{\beta_j}\rfloor}.
+\]
+在 $[1,A]^3$ 中分别用 M 章和 Q 章处理上页第二、三项。第三项按固定的并列规则选出第一条不超过上界的腿，并预先排除任意一腿不超过下界的部分。所需的有理辅助参数在各自的严格不等式内搜索。对每个固定 $j$，所有参数的选择时间都是常数。所用 [U] 只需统一的固定间隙，主变换可用配套论文附录的单一构造。
+
+\hd{接受规则}
+仅在 $T_{1,j}<A$、$j\lfloor H^{\beta_j}\rfloor\le H-1$ 且实际的两种稀少比例都不超过 $1/j$ 时接受。对每个 $j$，标记、核对以及计算中心结果的总预算为 $\lfloor m/2^j\rfloor$ 个字步骤。所有程序均用同一解释器实际计费。超过该预算就放弃这一份，继续尝试下一份。最后用完成且通过检查的最大 $j$ 所得的阈值和答案。若没有通过者，有限小规模可直接计算。
+
+对固定 $j$，\rf{Q6} 的两个比例趋零，$T_{1,j}=m^{o(1)}$，\rf{Z1} 的中心费用为 $o(m)$，所以最终能在对应预算内完成。因此所选 $j(n)\to\infty$。总时间受
+$\sum_{j\ge1}m2^{-j}=m$ 以及一次性输入输出和外层的费用控制。输出各次结果时只保留当前最好的一份。由实际检查还得到 $T_1\le m^{1/j(n)}$，这比单写 $\log_2T_1=H^{1-o(1)}$ 多了一项必要信息。
+
+\pg{Z3}{为什么小规模意外不会选出错误答案}
+几何预算只用于选择程序。正确性不能依赖“参数将来会足够大”。可按以下方式将选择和数据计算合在一个固定程序里。
+
+\hd{先检查构造所需的有限关系}
+检查阈值的顺序、矩阵内边与外边的大小、短字字段能否装下、分组容量是否足够、标签误差的有理上界及实际窗口是否包含全部被漏算点。标签处只需检验由 $S,W,n$ 导出的界，不需要列举三元组。指数均取有理数，用整数幂比较。所有取整按向外保守的方向，整数计数门槛可检查 $r_+-r_-\le h_0$ 等关系。对 \rf{N2} 的直线近似，按区间端点上的余项上界核对行覆盖。表的索引上限取实际 $B^K$ 或其保守上界。
+
+若一份程序要求的字数超出机器可寻址空间、固定字数运算的有效范围，或尺寸条件未满足，该份不登记。对任何固定 $j$ 这只会发生有限次。各工作数组都按实际触及或填入的字数计费。复用上一份尝试的空间时，只需重置本次要读到的部分。
+
+\hd{计数估计不参与真假判定}
+容斥用于估计成本时，实际筛选用的是精确的素因子条件。超阶项由见证或计数标记另算。按真实路径列表判定拥塞；即使某种选取导致所有位置都失败，逐条补办仍正确，只会使预算不足。没有利用任何预测的概率来舍弃贡献。
+
+程序可以按固定顺序执行，不依赖输入值跳过零系数或特殊数据；按相同的槽数收取时间。参数大小、各次查表长度、例外和路径均只由 $n$ 决定。因而所选的阈值也只由 $n$ 决定。
+
+\key{这个方法不会把 $mH^\varepsilon$ 自动变成 $O(m)$。它靠的是每个固定参数的\emphc{中心算法}均为 $o(m)$，并且只要求输出其中一份的覆盖范围。}
+
+\pg{AA1}{把经典备份界中的双对数幂具体化}
+配套论文第 7 节在不使用快速固定基数变换时，得到 $mH^{1/4}\ell^{O(1)}$。下面给出一份更细的账目，改动仅涉及参数、稀疏扫描次数及最后的整数卷积。记 $\ell_2=1+\ln\ell$。
+
+\key{\emphc{显式备份界。} 固定模数的整题有候选字时间上界
+\[
+     O_b\!\big(m H^{1/4}\ell^{9/4}\ell_2^2\big).
+\]
+这组估计用配套论文逐轴剪切的自足构造、素数轴存在性估计、Mertens 估计及 [HV] 的经典整数乘法。它不使用 [U]、[F] 的快速上界。它仍比配套论文采用快速固定基数上界后的主结果弱。}
+
+\hd{一共需要付两笔费用}
+取分辨率 $S\asymp m H^{-1/4}\ell^{-1/4}\ell_2^{-1}$，例如用 $S=\lceil m/2^d\rceil$，
+$d=\lfloor(\lfloor\log_2 H\rfloor+\lfloor\log_2\ell\rfloor)/4\rfloor+\lfloor\log_2(1+\lceil\log_2\ell\rceil)\rfloor$。
+同样令 $W=\lceil8n/S\rceil$。将分别证明
+\[
+ \begin{array}{rl}
+ \text{主项}& O_b(m+S\sqrt H\,\ell^{5/2}\ell_2^3),\\
+ \text{修正}& O_b(W\ell^2\ell_2).
+ \end{array} \tag{34}
+\]
+代入即得。这里 $S$ 比配套论文第 7 节命题取值区间下端再小一个双对数因子，须补查适用性。仍有 $H-\log_2S=O(\ell)$，$SW/n\le9$，$m\le W\le mH$，且 $N(HeL)^{C'}=o(S)$ 对固定 $C'$ 成立。故标签范围、无约减装入和模 64 分类都原样成立。这里 $L$ 表示配套论文选择素数轴时的公共参数。
+
+\pg{AA2}{轴数与同步层数不能都按最大值收费}
+沿用配套论文第 3--5 节的 $N,e,r$，有 $Ner\asymp S$。设 $g$ 是分组后的轴数，$D$ 为同步层数。由于原始轴是不同的素数，原始轴数若为 $k$，则 $k!\le N$。用后半个阶乘即得 $k=O(H/\ell)$。把地址补一维恒等轴到 2 的幂 $G$，可固定
+\[
+             G\asymp H/\ell,\qquad
+             D=O(1+\log_2 L)=O(\ell\ell_2).
+\]
+只需把 $G$ 取到略大于轴数的统一上界。补入的轴没有新地址。
+
+\hd{把与段长无关的部分分开}
+此处只用 $\mathcal U_R(1)$。一段含 $d$ 条轴，全部局部映射的边长为 $V$。一层剪切至多 $O(Ved)$ 个基环门，置换和对角缩放只需 $Ve\ell^{O(1)}$ 个门。故一份数组上的整个局部子程序和其转置的费用为
+\[
+                  O_b(VeD d)+Ve\ell^{O(1)} .
+\]
+第二项虽然带有较大的固定次幂，却\emphc{不乘 $d$}。这是因为每层的单项矩阵在每个地址只作一次扩环标量乘法。取 $d=G$，稠密变换每个基环位置花 $O_b(H\ell_2)$ 个门。
+
+\hd{前缀预算}
+对稀疏参数 $h$ 取
+\[
+ b_0=\lfloor h/(64(D+1)\ell)\rfloor,\qquad
+ h_0=\lceil\sqrt H\,\ell^{5/2}\rceil(1+\lceil\log_2\ell\rceil)^2 .
+\]
+$h\le h_0$ 直接用稠密界。其余情况有 $b_0\gg h/(\ell^2\ell_2)$，前缀枚举与首次异常分解仍按配套论文进行。直接路径的指数节省足以吸收地址和扩环构造的任意固定次多项式。
+
+\pg{AA3}{把命中要求向长段倾斜}
+取 $K_0=64$，令 $d_*$ 为不小于 $(4K_0G\sqrt\ell/b_0)^2$ 的最小 2 的幂。先设 $2\le d_*\le G$。配套论文的分段估计给出，正偏差超过 $b_0$ 时
+\[
+ b_0<b_0/4+2K_0\sqrt\ell\sum_{2\le d\le d_*} A_d\sqrt d .
+\]
+和只对 2 的幂求和，$A_d$ 是命中段数。负偏差换号即可。置
+\[
+ w_d=2^{-\lfloor\log_2(d_*/d)/4\rfloor}/8,\qquad
+ k_d=\left\lceil\frac{b_0 w_d}{4K_0\sqrt{\ell d}}\right\rceil .
+\]
+每四个相邻层的权相同，故 $\sum w_d\le1$，且 $w_d\asymp(d/d_*)^{1/4}$。若所有 $A_d<k_d$，上式右侧小于等于 $3b_0/4$，矛盾。所有命中仍按先前的 $K_0\sqrt{d\ell}$ 定义，所以命中行所占比例仍至多 $H^{-500}$。
+
+\hd{扩环秩随段数变化}
+令 $s_d=G/d$。在有任务的尺度上，
+\[
+ s_d/k_d\ll\frac{G\sqrt\ell}{b_0\sqrt d\,w_d}.
+\]
+恢复所需扩环秩只要 $O(1+\ln s_d)$。主乘数不必统一放大到 $\ell$。对每组 $k_d$ 份输入，规定行扫描共 $s_d$ 次。把费用归一到每个基环位置、每份输入，当前尺度代价至多
+\[
+   O_b\left(\frac{s_d}{k_d}D d(1+\ln s_d)\right)
+                   +\frac{s_d}{k_d}\ell^{O(1)} .
+\]
+编码用乘积树，命中行上的完整变换与插值之和有 $H^{-500}$ 余量。只有第一项随段长增长。
+
+\pg{AA4}{先按段长，再按稀疏度求和}
+记 $s_*=G/d_*$。由等比求和，
+\[
+ \sum_{2\le d\le d_*}
+      \frac{\sqrt d}{w_d}(1+\ln(G/d))
+        \ll \sqrt{d_*}(1+\ln s_*).
+\]
+只需令 $d=d_*2^{-j}$，使用 $\sum_j(1+j)2^{-j/4}<\infty$。每层至多调用三次指定行或列，全部 $D$ 层主费用为
+\[
+ O_b\left(D^2\frac{G\sqrt\ell}{b_0}\sqrt{d_*}(1+\ln s_*)\right)
+ \ll_b (H/h)^2\,\ell^5\ell_2^4\bigl(1+\ln(1+h^2/H)\bigr).
+\]
+这里 $s_*\ll b_0^2/(G\ell)\ll h^2/H$。因 $G\gg H/\ell$，对大 $H$ 不会有 $d_*=1$。若 $d_*>G$，则 $G\ll G^2\ell/b_0^2$，稠密计算也满足此界。上一页的第二项若直接使用 $w_d$，可能因最短段的权重太小而多付 $d_*^{1/4}$。
+
+\hd{为短段保留一个权重下限}
+实际取 $\widetilde w_d=(w_d+1/(2\ell))/2$。尺度数至多 $2\ell$，权重和仍不超过 1，主费用最多加倍。同时 $1/\widetilde w_d\le4\ell$，所以第二项在所有层、尺度上合计至多 $(H/h)\ell^{O(1)}$。
+
+对 $h>h_0$ 分二倍区间求和，$\sum h^{-2}(1+\ln(1+h^2/H))\ll\ell_2/h_0$。正的 $h$ 至多各出现一次。$h\le h_0$ 的稠密段也只需 $O(H\ell_2(h_0+\ell^{O(1)}))$。再用每字 $\Theta_b(H)$ 个槽，两部分合计
+\[
+ O_b\left(S h_0\ell_2+S H\ell^5\ell_2^5/h_0\right)
+      =O_b(S\sqrt H\,\ell^{5/2}\ell_2^3).
+\]
+这就是 (34) 的主项界。
+
+\pg{AA5}{用最短的素数串限制槽宽}
+对 $n-W<v\le n$，以及外部截断卷积用到的 $v\le m$，沿用配套论文第 6 节 $\tau(v)>H^{30}$ 的例外处理。另去掉 $\Omega(v)>3J$ 的整数，$J=\lceil2000\ell\rceil$。其最小的 $J$ 个计重素因子之积 $d$ 不超过 $v^{1/3}\le m$。用 \rf{I3} 的见证估计，按 $\Omega(d)=J$ 求和，有
+\[
+ \sum_d\frac1d\le (3/2)^{-J}
+       \prod_{p\le m}(1-3/(2p))^{-1}\ll H^{-500}.
+\]
+因 $W\ge m$，这些 $v$ 只有 $O(WH^{-500})$ 个。每项允许 $O(H^{65})$ 的直接开销。至此普通位置有 $\Omega(v)=O(\ell)$。分段筛及建前缀表用 $O(W\ell)$ 时间。
+
+\hd{选择真正的装入长度}
+在 \rf{I9} 的预存表中把上限改为 $Q=\lfloor c_b H/\ell\rfloor$，取足够小的固定常数 $c_b>0$。这里按整张 $v$ 的约数表处理，读写上限为 $m$，不需再按大素数分拆。每个整数系数的槽宽为 $O_b(\ell)$，由 $\tau(v)\le H^{30}$ 和 $\Omega(v)=O(\ell)$ 保证。加权、标签余数分组、反序和除权后取模，每个短段都能在固定次查表内完成。
+
+未拆前的请求总数不超过
+\[
+ O\left(W+\frac{\ell}{Q}\sum_v\tau(v)\right)=O(W\ell^2).
+\]
+逐个尾部约数的索引按混合进制深度优先生成，每个非叶顶点有至少两个孩子，故总时间线性于请求数。按 \rf{I10} 做基数打包和 [HV] 乘法，全部费用 $O_b(W+\sum_v\tau(v)\ell^2/H)=O_b(W\ell^2)$。
+
+\pg{AA6}{在越界节点上只付其所在素数段的重数}
+沿用 \rf{I9} 的节点 $(v,z,P_i)$，取 $Z\le p_i<Z^2$，$Z=2^{2^j}$，$j\ge0$。真正越界时
+\[
+              m/Z^{6J}<z\le m,\qquad P^-(z)>Z,\qquad v=zq .
+\]
+给定 $v,z$ 和层号后节点唯一。在固定 $Z$ 组中对同一 $(v,z)$，各次拆分产生的孩子总数至多
+\[
+                 2\Omega_{[Z,Z^2)}(q).
+\]
+这是因为每次用到的 $p_i$ 不同，且 $p_i<P^-(z)$，整条素数幂都在 $q$ 中；$a_i+1\le2a_i$。由子节点拼回父节点可用一次移位和一次加或拼接处理每个孩子，累计到输出方向同价。
+
+\hd{小组}
+若 $\log_2 Z\le H/\ell^4$，上述 $z$ 范围均为 $m^{1-o(1)}$。用 (10) 估计每个二倍区间的和。对 $z$ 只要求粗糙，按 \rf{I5} 筛；对 $q$ 相加 $[p^j\mid q]$，其中 $Z\le p<Z^2$，$1\le j\le3J$。两边模数都为 $m^{o(1)}$，而
+$\sum_{Z\le p<Z^2}\sum_{j\ge1}p^{-j}=O(1)$。
+故每个二倍区间花 $O(W/\ln Z+m^{0.96})$。一组有 $O(\ell\ln Z)$ 个区间，共有 $O(\ell)$ 组，合计 $O(W\ell^2)$。
+
+\hd{剩余的大组}
+只有 $O(\ell_2)$ 组。每组把所有合格 $z$ 乘以各个 $d\le Z$，由 $\le Z$ 部分可以恢复 $d$。比较 $m/Z^{6J}<dz\le mZ$ 的调和和可得 $\sum_z1/z\ll J$。按 $z$ 数倍数，再给每对最多 $O(J)$ 个孩子，合计 $O(W\ell^2\ell_2)$，证毕 (34)。
+
+\pg{AA7}{核对显式界的计费口径}
+\hd{主项中没有追踪的固定幂}
+短多项式的递归、乘以扩环常数、编码和门表生成在论文中使用 $\ell^{O(1)}$。在 (34) 中，未追踪指数的项目只留在三个地方。
+\begin{itemize}
+\item 频率方向短乘法、线性泛函及全部换轴在字模型中合计 $S\ell^{O(1)}$。
+\item 按 \rf{AA4} 加入权重下限后，额外项按 $h$ 求和至多为 $H\ell^{O(1)}$ 个门每基准位置。打包后仍只要 $S\ell^{O(1)}$ 字时间。
+\item 保持配套论文的 $r\ge2^{\ell^8}$。因此 $N(HeL)^{C'}=o(S)$。极少命中处逐行的三次插值、余下轴的完整变换和路径枚举都可按原界计。
+\end{itemize}
+上述每个 $\ell^{O(1)}$ 都由 $\sqrt H$ 吸收，不需要假定它们小于 $5/2$。
+
+\hd{外部区域}
+对大于 $m$ 的一个坐标，用配套论文第 6 节的截断 Dirichlet 乘法。所有称为 $v$ 的小整数满足 $v\le m$，整段不会越界。按 \rf{AA5} 同样去掉例外，余下每段点积和转置一律按字处理，费用 $O_b(m\ell^2)$。这一备份算法不需要前轮 W14--W22 的更宽外层。
+
+\hd{最后代入}
+主项因子 $\ell^{5/2}$ 除以 $\ell^{1/4}$ 得 $\ell^{9/4}$，修正因子 $\ell^2$ 乘 $\ell^{1/4}$ 也为 $\ell^{9/4}$。分辨率另除以 $\ell_2$，故主项的 $\ell_2^3$ 与修正的 $\ell_2$ 平衡后均为 $\ell_2^2$。这是在配套论文第二版封稿后的补充推导。对照复核重算了指数，仍需对外部输入和完整证明作独立评议。即使只使用配套论文的固定幂余量结论，也不影响排除标准字模型中的半对数下界。
+
+\pg{AA8}{进一步收紧大素数段}
+最后给出对 (34) 的加强。先改修正项。置
+\[
+ Z_0=2^{\lfloor H/\ell^4\rfloor},\qquad
+ J'=\left\lceil\frac{2000\ell}{1+\lceil\log_2\ell\rceil}\right\rceil .
+\]
+在 AA5 的例外以外，再对 $\Omega_{(Z_0,\infty)}(v)>3J'$ 的整数直接枚举。这类整数的最小 $J'$ 个大素因子副本之积 $d$ 不超过 $m$。取 $z=\lfloor\sqrt\ell\rfloor$，则
+\[
+ \sum_d\frac1d\le z^{-J'}\prod_{Z_0<p\le m}(1-z/p)^{-1}
+        \ll z^{-J'}\exp(O(\sqrt\ell\,\ln\ell))\ll H^{-500}.
+\]
+因为 $\sum_{Z_0<p\le m}p^{-1}=O(\ln\ell)$，
+$J'\ln z=(1000\ln 2+o(1))\ell$，且 $H\le2^\ell$。
+对 $\tau(v)\le H^{30}$ 的这类整数逐个列举并校验，仍为 $o(W)$，分解已由原分段筛取得。
+
+\hd{大组到底用了多少孩子}
+在 AA6 的每个大组中，$Z>Z_0$。固定 $(v,z')$，其中 $z'$ 是节点的整数因子，该组的孩子数之和不超过 $2\Omega_{>Z_0}(v)\le6J'$。其余估计不变。因此全部大组从 $O(W J^2\ell_2)$ 改成
+\[
+                   O(W J J'\ell_2)=O(W\ell^2).
+\]
+小组和其他修正费用本来已在这个界内。
+
+\hd{目标数值}
+下两页分别改动插值点来源和各尺度的命中阈值。不再合并轴时，主费用可取
+$O_b(m+S\sqrt H\,\ell^2\ell_2^3)$。再按 AA11 合并轴后还有节省，AA12 统一给出新的分辨率。
+
+\pg{AA9}{直接在已有的扩环里插值}
+配套论文的公共扩环 $E$ 已含一个 $N$ 阶根 $\omega$，其模 $p$ 的阶也为 $N$。$s_d\le G<N$，所以可以直接用 $\omega^j$ 作求值点，彼此之差都是单位。对 $E$ 上长度 $s_d$ 的多项式，展开到基环并作短卷积和首一约减，每次乘法只要 $e s_d\ell^{O(1)}$ 个基环门。固定节点的余式树可作同阶乘固定次幂 $\ell$ 的求值。因此扫描无需另付 $1+\ln s_d$ 份独立基坐标的费用。
+
+\hd{转置的配对必须一致}
+以 $\xi$ 为生成元，使用基 $1,\xi,\ldots,\xi^{e-1}$。记
+$J_{ij}=[\xi^{e-1}](\xi^i\xi^j)$，右端取首一约减后的系数。$J$ 在 $i+j<e-1$ 时为 0，在 $i+j=e-1$ 时为 1。它是反三角的 Hankel 矩阵，反转行序后成为单位三角 Toeplitz 矩阵。因而 $J,J^{-1}$ 的向量乘法可化成截断多项式乘法和反序，均只需 $e\ell^{O(1)}$ 个门。逆级数只预制一次。
+
+写 $\rho(a)$ 为在 $E$ 中乘以 $a$ 的基环矩阵。由结合律，
+$\rho(a)^\top J=J\rho(a)$。因此一个方阵映射 $P$ 的基环转置为
+\[
+     (P_R)^\top=(I\otimes J)\,(P_E^\top)_R\,(I\otimes J^{-1}).
+\]
+先在 $E$ 上对转置算子做同样的指定行求值，再在两个端点换基，即得到基环意义下正确的指定行。端点换基不改变地址支撑。最后对整份指定行电路作基环门表转置，仍给出所需的指定列。所有附加的换基都进入与段长无关的费用。
+
+\pg{AA10}{由段数决定命中阈值}
+对长 $d$ 的段令 $s=G/d$，$L_s=1+\log_2 s$。其中 $G,d$ 都是 2 的幂。将命中阈值改成 $64\sqrt{dL_s}$。均匀地址的命中概率至多 $\exp(-2048L_s)\le(1+s)^{-500}$。
+
+\hd{为何不需要统一到 $H^{-500}$}
+先在本段作局部映射，然后仅在命中行上补做其余轴。剪切次数的增量相对当前段只多 $G/d=s$ 倍。对剩余行的插值，每个位置至多有 $s$ 份扫描，即使每份按 $O(s^3)$ 操作计，也由 $(1+s)^{-500}$ 吸收。扩环乘法和额外准备按 $e\ell^{O(1)}$ 计，进入不乘 $d$ 的短项。指定行联合概率界因此足够。
+
+令 $d_*$ 是使得
+\[
+             64G\sqrt{L_{G/d}/d}\le b_0/4
+\]
+的最小二次幂段长。若不存在，则 $b_0<256\sqrt G$，直接做完整变换。否则，前一尺度失败和 $L_{2s}=L_s+1\le2L_s$ 给出
+\[
+   d_*\asymp G^2 L_{s_*}/b_0^2,\qquad s_*=G/d_*.
+\]
+由后页的 $G$ 及 $b_0\le H/(64\ell)$ 知 $d_*>1$。孩子的命中阈值不大于父段阈值。故逐层分摊的原论证仍成立，只需取
+\[
+ k_d=\left\lceil b_0\widetilde w_d/(256\sqrt{dL_{G/d}})\right\rceil .
+\]
+若全部 $A_d<k_d$，所有命中父段的未命中孩子总贡献不足 $b_0/2$，加上起始层的 $b_0/4$ 仍不够。
+
+\pg{AA11}{把长短不同的轴分组}
+令 $\Lambda=\ell(1+\lceil\log_2\ell\rceil)$。先照配套论文完成各个固定数量小素数轴的工作区分组。现在将这些小组按所含轴的 $\lceil\log_2 q\rceil$ 总和依次合并，达到 $\Lambda$ 就截断，末组允许较短。总位长为 $O(H)$，单组累加到截断时至多为 $O(\Lambda)$，因为 $\log L=O(\ell\ell_2)$。
+
+在一个合并组内顺次执行各小组的网络。每步只作用于这个合并坐标内的一部分轴，在另外的坐标上为恒等。它仍是单项变换，或许多互不相交的二维剪切与单点的直和。实际层数为组内各小组所需层数之和，故仍为 $O(\Lambda)$。不同合并组并行，补齐层类型和恒等轴后可以取
+\[
+              D=O(\Lambda),\qquad G\asymp H/\Lambda,\qquad DG=O(H).
+\]
+局部轴的边长至多为 $2^{O(\Lambda)}$。门表准备中的 $L$ 可放大为 $\max(L,2^\Lambda)$，其对数仍为 $O(\ell\ell_2)$，远小于 $\ell^8$。重新分组没有改变变换的线性算子，也无需扩大 $N$。
+
+\hd{重算主项}
+用 \rf{AA9} 的插值，结合 \rf{AA10}，每个基环位置的主要代价至多
+\[
+ \begin{aligned}
+ O_b\left(D^2\frac G{b_0}
+ \sum_{d\le d_*}\frac{\sqrt{d L_{G/d}}}{\widetilde w_d}\right)
+ &\ll_b D^2\frac G{b_0}\sqrt{d_* L_{s_*}}\\
+ &\ll_b (H/h)^2\ell^4\ell_2^2
+        \big(1+\ln(1+h^2/H)\big).
+ \end{aligned}
+\]
+第一步令 $d=d_*2^{-j}$，使用 $L_{G/d}=L_{s_*}+j$ 和等比求和。第二步使用 $s_*\ll b_0^2/G\ll h^2/H$。
+
+\pg{AA12}{经典上界的最后一次平衡}
+若 AA10 没有合适的段长，则 $G\ll G^2/b_0^2$，故相同的上界吸收 $DG$ 的全长费用。额外编码及各类不乘 $d$ 的短项仍只要
+$(H/h)\ell^{O(1)}$，因为 $L_s\le O(\ell)$ 且 $\widetilde w_d\ge1/(4\ell)$。特别地，无需把一个未指明的 $\ell$ 次幂乘到 AA11 的主项中。
+
+选
+\[
+ h_0\asymp \sqrt H\,\ell^2\ell_2^{3/2}.
+\]
+可以用 $1+\lceil\log_2\ell\rceil$ 代替 $\ell_2$ 后向上取整。$h\le h_0$ 的层全部改用逐轴稠密计算，此时每基环位置只付 $O(H)$。对于 $h>h_0$，AA4 的二倍区间求和使用
+$1+\ln(1+h_0^2/H)=O(\ell_2)$。打包后的主项总费用为
+\[
+ O_b\left(m+S h_0+S H\ell^4\ell_2^3/h_0\right)
+         =O_b\left(m+S\sqrt H\,\ell^2\ell_2^{3/2}\right).
+\]
+取 $S\asymp m H^{-1/4}\ell_2^{-3/4}$，例如令 $L_2=1+\lceil\log_2\ell\rceil$，取 $d=\lfloor(\lfloor\log_2H\rfloor+3\lfloor\log_2 L_2\rfloor)/4\rfloor$，$S=\lceil m/2^d\rceil$。此时条件 $H-\log S=O(\ell)$、$W=\lceil8n/S\rceil\le mH$ 都成立。由 AA8，修正 $O_b(W\ell^2)$ 与主项同阶。
+
+\key{\emphc{加强的显式估计。} 因而在固定模数下，只用逐轴剪切的版本可以进一步得到
+\[
+                 O_b\big(m H^{1/4}\ell^2\ell_2^{3/4}\big).
+\]
+本页是配套论文第 7 节之后的细化估计。无论采用这一组参数还是 AA1 的较粗参数，结论都没有把字操作界转化成域门数界。}
+
+各参数优化可分开审查。AA1--AA7 的第一份证明不依赖最后五页的细化。
+
+\pg{STATUS}{原问题还缺什么}
+\hd{固定模数的字模型}
+配套论文给出的候选界是确定性 $mH^{o(1)}$。它以固定基数变换的有效上界为输入，并附有本题所需特例的推导。即使不调用这一快速上界，按逐轴剪切与主、修正两项重新平衡，仍可得
+\[
+                 O\big(m H^{1/4}\ell^{O(1)}\big).
+\]
+本补编 \rf{AA1} 给出显式计费，\rf{AA12} 进一步把 $\ell^{O(1)}$ 收到 $\ell^2(1+\ln\ell)^{3/4}$。仅配套论文的界就足以排除这个模型下 $\Omega(m\sqrt H)$ 的下界。前者若成立，还能排除每一个固定正幂的对数损失作为下界。目前的下界只有显式输出所需的 $\Omega(m)$。例如 $m\log H$ 仍与一般的 $mH^{o(1)}$ 界相容。
+
+\hd{形式算术电路}
+前轮的七切片外乘和对数导数方法给出总门数的线性下界 $(6.179365897\ldots-o(1))|D_n|$，包括按前轮定义计费的除法。对固定有限域及复数，上阶段给出的候选精确域门数界为 $O_\epsilon(mH^{1+\epsilon})$。本轮的打包、查表和约数标签没有在任意域上提供相同的门数加速。L 章是任意域展平刚性及实复数的定量结论，不改变这一区分。
+
+\hd{一条有明确检查标准的后续路线}
+在 Y 章里，两条输入会产生完全对应的两列记录，短键相同时，两个原行号互相严格逆序。若直接逐条放置，候选数上界是 $W H^{\delta+o(1)}$，仍然偏大。按前轮 W15 的归并排序逐层搬运，最多需要 $O(H^\rho)$ 层；再乘单条 $O(H^\rho)$ 位，用当前估计也超出字宽。因此下一步值得研究的是这些\emphc{特定序列}的次序变换。即使能解决所有固定 $\gamma<1$，仍需单独论证最小下标逼近固定幂规模时的一致代价。
+
+\pg{CHECK}{有限核验与边界情形}
+随包的 \texttt{checks} 目录使用 Python 整数、定点数、小矩阵或直接枚举。参数刻意缩小，保证反向传播、越界、重标和稀少分支确实发生。以下为本轮本地实测。
+
+\renewcommand{\arraystretch}{1.3}
+\small
+\begin{tabularx}{\linewidth}{@{}p{47mm}X@{}}
+\toprule
+\emphc{脚本} & \emphc{独立比较的内容}\\
+\midrule
+\texttt{window\_sieve.py} & 168 个区间、28,828 个短记录、34,694 个周期矩阵位置。包含重复幂与见证处理。\\
+\texttt{rare\_window.py} & 38 个窗口，三种输出方向共 23,602 个表项。发生 27,085 次越界，其中 3,243 次由计数条件提前置零。\\
+\texttt{packet\_network.py} & 2,400 个 CRT 联合事件、243 个双周期输出、204 个超阶修正。正向和反向各 48,049 个槽。另核对 27,727 个前缀系数。\\
+\texttt{window\_geometry.py} & 89 个非空窗口、36,998 列，核对 5,060 个秩截断、579 个强制访问对和 8,616 个平移和。\\
+\texttt{one\_side.py} & 40 组单边向量反演和转置，8,656 个输出。另一端按真实下标直接读取 8,347 次。另查 2,500 个前缀两端继承条件。\\
+\texttt{address\_gap.py} & 117,600 个去掉中间位后的地址恢复，含 52,770 个偶分母。标签测试保留 38,766 项，另有 1,641 项全数补回。\\
+\texttt{balance\_checks.py} & 核对 500 个权重分布、169 个原阈值和 180 个自适应阈值的命中样例、35,516 个素数段与节点组合、560 个环乘法配对矩阵。\\
+\bottomrule
+\end{tabularx}
+
+\hd{这些测试能说明什么}
+矩阵乘法用小规模的普通乘积核对代数关系，未生成 [U] 中规模极大的通用电路。测试程序的运行时间不代表论文中的渐近算法。尤其是 \texttt{one\_side.py} 中另一条腿的直接读取，仅用于检查结果。
+
+\pg{CROSS}{交叉核查与竞赛结果}
+\hd{不同实现交叉核查}
+独立复核程序 \texttt{extension\_checks.py} 在 13,310 个完整剩余系事件、1,025 个超阶扣除和 5,146 条真实窗口短记录上验证了相应的代数等式。它还在 7,776 套小网络方案上核对无放回负载和逐次固定选择。100 组网络中确实出现了 66 次整字矩字段溢出。以实际到达列表决定旁路，再按以后各层的模数扣除，恢复的两个方向均与直接算法相同。
+
+\texttt{order\_checks.py} 让两侧的光滑截断不同，72 组实例共产生 12,816 个候选、3,904 组重复短键，三种输出方向共 216 次核验通过。排序使用标准库，只用于核对两端的精确对应，尚未实现 \rf{Y5} 所需的时间上界。
+
+\hd{竞赛程序的范围}
+\texttt{AstraHybrid\_R6p2.cpp} 与本稿的 M 章算法分开实现。它针对 $p=998244353$、$1\le n\le10^{12}$，依赖 x86-64 的 AVX2、BMI2 与 LZCNT 指令。随规模扩展精度和数组时，竞赛稿提出的候选界为 $O(\sqrt{n\log n\log\log n})$ 字时间和 $O(\sqrt n)$ 字空间。
+
+本机 18 轮轮换计时在 $n=10^{12}$ 给出 V7 的中位数 135.474 毫秒，R6.2 为 118.623 毫秒。只计预热后的内核，R6.2 为 96.013 毫秒，强制不切中央区为 94.943 毫秒。有限数据上的改善主要来自商位置复用和输入输出等常数优化。没有据此推断在线排名。
+
+\hd{再做一次外部输入核验}
+补编作者另用 \texttt{independent\_contest.py} 编译封存的单文件。从稀疏点质量、有完整数列的直接卷积和单边稀疏的闭式三种方法生成参考答案，合计 5,319,891 个输出逐一相等，包含 $10^{12}$ 与 $999999999989$。
+
+\pg{LEAN}{局部形式验证覆盖到哪一步}
+使用 Lean 4.36.0 和随附的 Std 库，分别检查配套论文和本补编的局部恒等式。检查设置为把警告视作错误。每个文件的公理依赖清单都保存在复核包中。下面列出具体边界。
+
+\hd{配套论文}
+\texttt{LocalChecks.lean} 的 72 条命题包含辅助引理。重点是多尺度偏差定位、剪切与临时坐标的恢复、混合进制无进位判据、例外矩估计的一组整数不等式、有限局部环内的误差修复条件和可变分辨率的整数取整。详见论文附录及独立审查报告。
+
+\hd{本补编}
+\texttt{WindowLocal.lean} 共 20 条局部命题。除窗口列唯一性外，主要核对以下关系。
+\begin{itemize}
+\item \texttt{child\_slot} 和 \texttt{child\_no\_collision} 证明 \rf{M6} 的素数幂子行取值确为连续移位，相同商段内不发生两次命中。
+\item \texttt{inherited\_tails}、\texttt{low\_tail} 和 \texttt{high\_tail} 证明 Q 章采用两端槽时的整数包含关系。
+\item \texttt{header\_one\_carry} 等核对 \rf{X3} 的行头进位、先后除法及约去模数中相同因子等局部步骤。
+\item \texttt{aligned} 给出同一候选集合按两种方向严格排序时的列表相等。这里的输入前提包括窗口界、成员相同及严格有序。
+\end{itemize}
+
+另一份 \texttt{OrderChecks.lean} 由独立复核者编写，共 8 条命题。其中 \texttt{candidate\_rule} 从光滑部分的乘法性、最大性和嵌套性质，推出 \rf{Y3} 的单边筛选条件与另一行存在等价。两份列表对应的验证范围有重合。
+
+\key{这些文件没有形式化总体渐近时间、数论分布估计、外部上界或全算法的综合正确性。通过的命题数也包含辅助步骤，不能当作完成整题证明的百分比。}
+
+\pg{REF}{文献与证明依赖}
+\small
+\hd{问题与精确主变换}
+[OI]\quad OI Wiki，\href{https://oi-wiki.org/math/number-theory/hyperbola/}{狄利克雷双曲线法与杜教筛}，重点为块筛及其卷积与快速块筛卷积。周康阳，《关于积性函数求和问题的一些进展》，见 IOI 2024 中国国家集训队论文集，尤其第 2 节与第 4.3 节。
+
+[F]\quad OpenAI, \href{https://github.com/openai/math/blob/92b516ef8e2abf66c3db7aa31438d3010bc7956f/preprints/The-logarithmic-exponent-of-finite-Fourier-transforms-November-24-2026/build/kernel.tex}{The logarithmic exponent of finite Fourier transforms}，
+2026 年 11 月预印本，版本 \texttt{92b516ef8e2a}。本研究的主变换采用有效构造的固定素数基数上界。同步、扩环、稀疏指定行与单一程序的论证详见配套论文。
+
+\hd{周期矩阵和基础估计}
+[U]\quad P. Uznański, \href{https://github.com/izulin/thinmatmul/blob/f0ff8b1c08585df3914ebe0dfd036a4f5131fe49/main.tex}{Thin Matrix Multiplication in $O(N^2)$ Time}，
+2026 年 12 月预印本，版本 \texttt{f0ff8b1c0858}，第 5 节与字算法附录。H、N 章用有限环紧凑输出命题。W 章使用在固定间隙下有效生成的通用双加性电路。
+
+[ME]\quad \href{https://web.williams.edu/Mathematics/lg5/mertens.pdf}{Mertens 估计}。
+本文只用 $\sum_{p\le Z}1/p=\ln\ln Z+O(1)$ 及素数倒数在固定幂区间上的差值渐近、相应的乘积估计。
+
+[HV]\quad D. Harvey and J. van der Hoeven, \href{https://annals.math.princeton.edu/2021/193-2/p04}{Integer multiplication in time $O(n\log n)$}, \emph{Annals of Mathematics} 193 (2021). I 章只需要多带模型准线性的上界。
+
+\hd{配套文件}
+[论文]\quad 《固定模数下块筛卷积的近线性字时间算法》第二版，含可变分辨率与单一算法附录。
+
+[前稿]\quad 《固定模数上界与线性判据》W14--W22、W15；《块筛卷积张量的进一步研究》A1--A9；《块筛卷积精确线性研究》阶段报告 G3--G4。必要的前稿随包附上。外部预印本的结论仍应按其版本核查。
+
+\end{document}

@@ -1,0 +1,18 @@
+n=549755813888 v=549755813888 rank=0 q=1 synthetic=0 m=741455 support=20 triples=190 row0=190 row1=0
+OK cells=190 groups=190 assignments=190 products=190 low=0 high=0 subtractions=0 outputs=19
+job=1 machine_seconds=0.153 peak_KiB=96376
+n=635703883840 v=9699690 rank=8 q=3 synthetic=0 m=797310 support=248 triples=6504 row0=0 row1=1722
+OK cells=256 groups=128 assignments=1 products=192 low=129 high=150 subtractions=2016 outputs=3968
+job=2 machine_seconds=0.196 peak_KiB=136356
+n=976923677730 v=976923677730 rank=11 q=3 synthetic=1 m=988394 support=1024 triples=97242 row0=0 row1=97242
+OK cells=2048 groups=1024 assignments=1 products=1 low=667 high=1279 subtractions=665 outputs=1024
+job=3 machine_seconds=0.145 peak_KiB=190756
+n=976923677730 v=976923677730 rank=11 q=1 synthetic=0 m=988394 support=1024 triples=97242 row0=97242 row1=0
+OK cells=2048 groups=512 assignments=1 products=256 low=1128 high=818 subtractions=5888 outputs=16384
+job=4 machine_seconds=0.496 peak_KiB=311804
+n=963761198400 v=963761198400 rank=6 q=1 synthetic=0 m=981713 support=3360 triples=1189518 row0=1189518 row1=0
+OK cells=161280 groups=40320 assignments=2520 products=411452 low=90329 high=82529 subtractions=442064 outputs=53760
+job=5 machine_seconds=16.029 peak_KiB=252908
+n=976923677730 v=976923677730 rank=11 q=3 synthetic=2 m=988394 support=1024 triples=97242 row0=8140 row1=4652
+OK cells=2048 groups=1024 assignments=1 products=128 low=667 high=1279 subtractions=10640 outputs=16384
+job=6 machine_seconds=1.139 peak_KiB=665300

@@ -1,0 +1,8 @@
+'WindowAlignment.divides_self' depends on axioms: [propext]
+'WindowAlignment.on_own_part' depends on axioms: [propext]
+'WindowAlignment.complementary_filter' depends on axioms: [propext]
+'WindowAlignment.row_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WindowAlignment.candidate_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WindowAlignment.strict_reverse' depends on axioms: [propext, Quot.sound]
+'WindowAlignment.flip_valid' does not depend on any axioms
+'WindowAlignment.aligned' depends on axioms: [propext, Classical.choice, Quot.sound]
