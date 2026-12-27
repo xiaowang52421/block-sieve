@@ -1,0 +1,61 @@
+Lean 4 verification of Block-Sieve Convolution (second edition)
+Selected lines from a successful clean check on Windows, with locked dependencies.
+Project and bundled source objects were built from an empty output directory.
+Lean and the pinned Mathlib package cache were installed before the check.
+The source digest does not include Markdown or the verification report.
+
+Started (UTC)  2026-12-27T12:36:52.541839+00:00
+Finished (UTC) 2026-12-27T14:34:35.461389+00:00
+Exit code 0
+
+python -B -u fetch_cache.py
+lake env python -B -u check.py --locked --jobs 2 --examples --objects checked
+
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+INPUT SHA256 f012ac66fca5c0c8ed0a1447c2cb698e21186847788031a0bc9be041f83b1bda
+LOCK verified git revisions and clean dependency trees
+SOURCE WARNINGS 0
+TIME compile 6801.1 seconds
+CHECKED 3307 modules 40847 declarations 29393 theorem-constants
+AXIOMS #[propext, Quot.sound, Classical.choice]
+'BSV2.Primes.apr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BSV2.Paper.quarter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BSV2.Paper.single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BSV2.Paper.main' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BSV2.Paper.quarter_rom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BSV2.Paper.single_rom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BSV2.RAM.Ascending.quarter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BSV2.RAM.Ascending.single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BSV2.RAM.Ascending.main' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BSV2.Paper.discovery' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BSV2.Paper.extension_units' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BSV2.Paper.coefficient_units' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BSV2.Paper.effective_transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BSV2.Seed.primitive_basis' depends on axioms: [propext, Classical.choice, Quot.sound]
+TIME axioms 5.5 seconds
+DEPENDENCY BSV2.RAM.Machine.UnitStep.classical classical anchors=23 modules=30 expanded=16847 boundary=3437
+DEPENDENCY BSV2.Paper.classical_algorithm classical anchors=23 modules=30 expanded=16851 boundary=3437
+DEPENDENCY BSV2.Paper.quarter classical anchors=23 modules=30 expanded=16865 boundary=3437
+DEPENDENCY BSV2.Paper.quarter_rom classical anchors=23 modules=30 expanded=16929 boundary=3441
+DEPENDENCY BSV2.RAM.Ascending.quarter classical anchors=23 modules=30 expanded=17042 boundary=3444
+DEPENDENCY BSV2.RAM.Machine.UnitStep.uniform adaptive anchors=23 modules=30 expanded=20235 boundary=3853
+DEPENDENCY BSV2.Paper.uniform_algorithm adaptive anchors=23 modules=30 expanded=20255 boundary=3868
+DEPENDENCY BSV2.Paper.single adaptive anchors=23 modules=30 expanded=20269 boundary=3869
+DEPENDENCY BSV2.Paper.main adaptive anchors=23 modules=30 expanded=20270 boundary=3870
+DEPENDENCY BSV2.Paper.single_rom adaptive anchors=23 modules=30 expanded=20333 boundary=3872
+DEPENDENCY BSV2.RAM.Ascending.single adaptive anchors=23 modules=30 expanded=20446 boundary=3874
+DEPENDENCY BSV2.RAM.Ascending.main adaptive anchors=23 modules=30 expanded=20447 boundary=3875
+DEPENDENCIES 12 roots, 636 assertions
+TIME dependencies 24.0 seconds
+PASS 644 complete runs, 7749 output coefficients
+PASS 3452 coefficients in packed kernels
+PASS 42 profiles, 126 outer coefficients, 1350 reverse values, packet ticks 372573, direct ticks 823512
+PASS 832 trim entries, 1254 bidirectional rows, 3150 divisor fields
+PASS 108 full roots, 94 empty roots, 48 split roots, both directions
+PASS 96 segments, 1344 pages, 2313 prime-power rows
+PASS 42 integrated prefixes, 672 tags and 3518 full factorizations
+PASS 1876 exact word products over 114 lengths, depths and moduli
+PASS 16 runs, 40 coefficients, 17708 unit steps, 14266 metered instructions
+PASS 66 runs, 144 outputs, 105189 unit steps, 84489 instructions
+TIME examples 228.2 seconds
+PASS 2633 project modules, 10494 named project theorem/lemma statements, 673 vendor modules, 7061.3 seconds

@@ -6,7 +6,7 @@
 
 给定两个数论函数在所有不同的 $\lfloor n/i\rfloor$ 处的前缀和，怎样求出它们的**狄利克雷卷积在同一组位置的全部前缀和**？这里允许两张输入表任意取值，无需假设函数有积性。
 
-[整数模板](integer/IntegerBlockFast.cpp) · [R6.2 竞赛单文件](research/contest/release/r6p2/AstraHybrid.cpp) · [第二版论文](research/paper/paper.pdf) · [研究补编](research/supplement/supplement.pdf) · [分包下载](https://github.com/xiaowang52421/block-sieve/releases)
+[整数模板](integer/IntegerBlockFast.cpp) · [R6.2 竞赛单文件](research/contest/release/r6p2/AstraHybrid.cpp) · [第二版论文](research/paper/paper.pdf) · [Lean 4 证明](lean/README.md) · [研究补编](research/supplement/supplement.pdf) · [分包下载](https://github.com/xiaowang52421/block-sieve/releases)
 
 ## 选用代码
 
@@ -49,11 +49,17 @@ g++ -std=gnu++17 -O2 integer/IntegerBlockFast.cpp -o block
 
 ## 研究进展
 
-一张表约有 $2\sqrt n$ 项。**这项研究尚未证明能在 $O(\sqrt n)$ 时间内算出全部精确答案。** 第二版研究稿在固定模数、字长为 $\Theta(\log n)$、预处理计时的 word RAM 模型下提出 $\sqrt n\,(\log n)^{o(1)}$ 的候选上界。论证依赖文中列明的预印本，尚未经过外部同行评议。R6.2 使用另一套算法，其实测结果只反映相应实现和测试环境。
+一张表约有 $2\sqrt n$ 项。**严格的 $O(\sqrt n)$ 时间上界仍然未知。** [第二版的 Lean 4 工程](lean/README.md)证明了固定模数、字长为 $\Theta(\log(n+2))$ 时的两个确定性精确上界。
+
+- 经典路线为 $O_b(\sqrt n\,(\log n)^{1/4}(1+\log\log n)^k)$，其中 $k$ 固定。
+- 快速路线由一个不接收 $\varepsilon$ 的有限程序达到 $\sqrt n\,(\log n)^{o(1)}$。这包括论文用到的固定基数 Fourier 构造、表和电路的生成以及精确补漏。
+
+两条路线都对所有合法输入证明了停机和结果正确性，并在形式化的 word RAM 上按最坏停机步数计时。证明采用了若干与原文不同的构造，详见[逐项对照](lean/PROOF_MAP.md)。论文尚未经过外部同行评议。R6.2 使用另一套算法，其实测结果只反映相应实现和测试环境。
 
 | 想了解的内容 | 阅读入口 |
 |---|---|
 | [结论与材料索引](overview.md) | [19 页正文](research/paper/short.pdf) · [27 页完整版](research/paper/paper.pdf) · [审查记录](research/paper/source/review.md) |
+| 完整版的 17 项数学及算法结论 | [主要定理](lean/BSV2/PaperBounds.lean) · [升序输入](lean/BSV2/AscendingBounds.lean) · [证明对照](lean/PROOF_MAP.md) · [核验记录](lean/VERIFICATION.txt) |
 | 短窗口、批量读取和未解决的重排问题 | [129 页补编](research/supplement/supplement.pdf) · [两端对齐](research/supplement/review/order_merge.md) |
 | 早期的算术电路与固定模数结果 | [算术复杂度](research/prior/块筛卷积的算术复杂度.pdf) · [线性判据](research/prior/固定模数上界与线性判据.pdf) · [源码与复算](archive/early/) |
 | 卷积张量与受限计算模型 | [张量研究](research/prior/块筛卷积张量的进一步研究.pdf) · [源码与复算](archive/tensor/) |
@@ -70,7 +76,15 @@ g++ -std=gnu++17 -O2 -D_GLIBCXX_ASSERTIONS integer/check.cpp -o check
 ./check
 ```
 
-第一条命令会核对 `research/` 的文件名和内容，请将编译产物放在该目录之外。[完整复现说明](research/README.md)包含补编、Lean 局部证明和 R6.2 独立对照的命令，执行时先进入 `research/`。有限检查和局部证明没有覆盖整篇渐近复杂度论证。
+第一条命令会核对 `research/` 的文件名和内容，请将编译产物放在该目录之外。[完整复现说明](research/README.md)包含补编、Lean 局部证明和 R6.2 独立对照的命令，执行时先进入 `research/`。历史核验包保留原内容。
+
+第二版的整体证明单独放在 [lean/](lean/README.md)。使用 Lean 4.36.0 与 Python 3.11 或更高版本，按[完整说明](lean/VERIFY.md)从空目录重编并复查公理依赖。
+
+```sh
+cd lean
+python -B fetch_cache.py
+lake env python -B -u check.py --locked --jobs 1 --examples
+```
 
 ## 署名和来源
 

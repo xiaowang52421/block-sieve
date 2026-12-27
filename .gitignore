@@ -16,3 +16,6 @@ recomputed/
 /integer/reference.inc
 /integer/acl.zip
 /integer/hyperbola.html
+
+/lean/.lake/
+/lean/checked/

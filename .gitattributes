@@ -3,4 +3,5 @@
 research/** -text
 archive/** -text
 integer/** -text
+lean/** -text
 *.pdf binary
